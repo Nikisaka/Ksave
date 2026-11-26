@@ -1,0 +1,3194 @@
+<!DOCTYPE html>
+<html lang="id"><head><script data-bard-client-injected="true">(function(firebaseConfig, initialAuthToken, appId) {
+        window.__firebase_config = firebaseConfig;
+        window.__initial_auth_token = initialAuthToken;
+        window.__app_id = appId;
+            })("\n{\n  \"apiKey\": \"AIzaSyCqyCcs2R2e7AegGjvFAwG98wlamtbHvZY\",\n  \"authDomain\": \"bard-frontend.firebaseapp.com\",\n  \"projectId\": \"bard-frontend\",\n  \"storageBucket\": \"bard-frontend.firebasestorage.app\",\n  \"messagingSenderId\": \"175205271074\",\n  \"appId\": \"1:175205271074:web:2b7bd4d34d33bf38e6ec7b\"\n}\n","eyJhbGciOiJSUzI1NiIsImtpZCI6IjExNjRiNzdiNDMzZDdhMDAyMWI4NjE4YjhjYTU3ZTMyZGI5MWUxMTMiLCJ0eXAiOiJKV1QifQ.eyJzdWIiOiJmaXJlYmFzZS1hZG1pbnNkay1mYnN2Y0BiYXJkLWZyb250ZW5kLmlhbS5nc2VydmljZWFjY291bnQuY29tIiwiYXVkIjoiaHR0cHM6Ly9pZGVudGl0eXRvb2xraXQuZ29vZ2xlYXBpcy5jb20vZ29vZ2xlLmlkZW50aXR5LmlkZW50aXR5dG9vbGtpdC52MS5JZGVudGl0eVRvb2xraXQiLCJ1aWQiOiIwMjA1NTI4MDA3OTM5NTMwODkzNSIsImlzcyI6ImZpcmViYXNlLWFkbWluc2RrLWZic3ZjQGJhcmQtZnJvbnRlbmQuaWFtLmdzZXJ2aWNlYWNjb3VudC5jb20iLCJjbGFpbXMiOnsiYXBwSWQiOiJjXzE0MDM1YTZjNWJhOTg3NTlfaW5kZXguaHRtbC03NzYifSwiZXhwIjoxNzk1Njc0Njc3LCJpYXQiOjE3OTU2NzEwNzcsImFsZyI6IlJTMjU2In0.X9UltGuLSjLj2CSJI2S68tNnBqLKo7kWoPg4aP1gZD8tSHm0rHR7TSFnj_agjxRaWGtMb5wovrwMpL6GUQi3La3pzyw8a94SNQTCl6AsLtykl7N1M5fL_3MfGBEMymAVCKcPnBSodFS-i6oA8Gk4ZLsgc6PTQ2runJ93NEQFRlqUjUt-vOWL0Bs8-Of33sRNq56n02isF7Ec0vpXu18LH09ZJZdsVKObQpvNEi_piVAHwL-AsQs1PYySTCO-GQsge1CX5M4ywBQqDrNKUMjiQI4RuvgfZ_ycQiq--hl1dnA2mZqk9P5eEGWUGf_X_DggVKRt-mjaBvLELEo1fZXgZw","c_14035a6c5ba98759_index.html-776")</script><script data-bard-client-injected="true">
+  document.addEventListener('input', (event) => {
+    if (event.target && (event.target.isContentEditable || event.target.hasAttribute('contenteditable'))) {
+      const clonedDoc = document.cloneNode(true);
+      const injectedScripts = clonedDoc.querySelectorAll('[data-bard-client-injected="true"]');
+      injectedScripts.forEach(el => el.remove());
+      window.parent.postMessage({
+        type: 'inlineEdit',
+        html: '<!DOCTYPE html>\n' + clonedDoc.documentElement.outerHTML
+      }, '*');
+    }
+  });
+</script><script data-bard-client-injected="true">(function(){'use strict';window.addEventListener("message",a=>{a.data&&a.data.type==="SUPPLEMENTAL_DATA_UPDATE"&&window.dispatchEvent(new CustomEvent("supplementaldataupdate",{detail:a.data.data}))});}).call(this);
+</script><script data-bard-client-injected="true">(function() {
+  const SCROLL_KEYS = new Set([
+    'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
+    ' ', 'Spacebar', 'PageUp', 'PageDown', 'Home', 'End',
+  ]);
+  const HORIZONTAL_KEYS = new Set(['ArrowLeft', 'ArrowRight']);
+
+  function isTextEntryTarget(target) {
+    if (!target) return false;
+    const tagName = target.tagName;
+    return tagName === 'INPUT' || tagName === 'TEXTAREA' ||
+        tagName === 'SELECT' || target.isContentEditable === true;
+  }
+
+  // An element absorbs the key only if it both overflows on the axis being
+  // scrolled and is configured to scroll on that axis. The cheap dimension
+  // test runs first because getComputedStyle forces a style recalc, and this
+  // runs on every keypress. Each axis is read from its own longhand: the
+  // 'overflow' shorthand serializes as two values when the axes differ, which
+  // is the common 'overflow-x: hidden; overflow-y: auto' pane.
+  function canScroll(node, horizontal) {
+    const overflows = horizontal ? node.scrollWidth > node.clientWidth
+                                 : node.scrollHeight > node.clientHeight;
+    if (!overflows) return false;
+    const style = window.getComputedStyle(node);
+    const overflow = horizontal ? style.overflowX : style.overflowY;
+    return overflow === 'auto' || overflow === 'scroll';
+  }
+
+  // Walks up from the event target so nested scrollers keep their behavior.
+  // <body> is included because pages that pin the root height make it the
+  // scroll container.
+  function hasScrollableAncestor(target, horizontal) {
+    let node = target;
+    while (node && node !== document.documentElement) {
+      if (canScroll(node, horizontal)) return true;
+      node = node.parentElement;
+    }
+    return false;
+  }
+
+  function rootCanScroll(horizontal) {
+    const scroller = document.scrollingElement || document.documentElement;
+    if (!scroller) return false;
+    // Tolerate a pixel of rounding so subpixel layouts do not look scrollable.
+    return horizontal ? scroller.scrollWidth > window.innerWidth + 1
+                      : scroller.scrollHeight > window.innerHeight + 1;
+  }
+
+  window.addEventListener('keydown', function(event) {
+    if (!SCROLL_KEYS.has(event.key)) return;
+    if (event.defaultPrevented) return;
+    // Alt and Meta turn arrows into browser history navigation, and Ctrl is
+    // reserved for shortcuts, so none of them are scroll intent.
+    if (event.altKey || event.metaKey || event.ctrlKey) return;
+
+    const target = event.target;
+    if (isTextEntryTarget(target)) return;
+
+    // Anything that can still absorb the scroll gets to keep it.
+    const horizontal = HORIZONTAL_KEYS.has(event.key);
+    if (rootCanScroll(horizontal)) return;
+    if (hasScrollableAncestor(target, horizontal)) return;
+
+    event.preventDefault();
+  }, {capture: true, passive: false});
+})();</script><script data-bard-client-injected="true">(function() {
+  // Ensure this script is executed only once
+  if (window.firebaseAuthBridgeScriptLoaded) {
+    return;
+  }
+  window.firebaseAuthBridgeScriptLoaded = true;
+
+  let nextTokenPromiseId = 0;
+
+  // Stores { resolve, reject } for ongoing token requests
+  const pendingTokenPromises = {};
+
+  // Listen for messages from the Host Application
+  window.addEventListener('message', function(event) {
+
+    const messageData = event.data;
+
+  if (messageData && messageData.type === 'RESOLVE_NEW_FIREBASE_TOKEN') {
+      const { success, token, error, promiseId } = messageData ?? {};
+      if (pendingTokenPromises[promiseId]) {
+        if (success) {
+          pendingTokenPromises[promiseId].resolve(token);
+        } else {
+          pendingTokenPromises[promiseId].reject(new Error(error || 'Token refresh failed from host.'));
+        }
+        delete pendingTokenPromises[promiseId];
+      }
+    }
+  });
+
+  // Expose a function for the Generated App to request a new Firebase token
+  window.requestNewFirebaseToken = function() {
+    const currentPromiseId = nextTokenPromiseId++;
+    const promise = new Promise((resolve, reject) => {
+      pendingTokenPromises[currentPromiseId] = { resolve, reject };
+    });
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({
+        type: 'REQUEST_NEW_FIREBASE_TOKEN',
+        promiseId: currentPromiseId
+      }, '*');
+    } else {
+      pendingTokenPromises[currentPromiseId].reject(new Error('No parent window to request token from.'));
+      delete pendingTokenPromises[currentPromiseId];
+    }
+    return promise;
+  };
+})();</script><script data-bard-client-injected="true">
+let realOriginalGetUserMedia = null;
+if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+  realOriginalGetUserMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+}
+
+(function() {
+  if (navigator.mediaDevices && navigator.mediaDevices.__proto__) {
+    try {
+      Object.defineProperty(navigator.mediaDevices.__proto__, 'getUserMedia', {
+        get: function() {
+          return undefined; // Or throw an error
+        },
+        configurable: false
+      });
+    } catch (error) {
+      console.error("Error defining prototype getter:", error);
+    }
+  }
+})();
+
+(function() {
+  const pendingMediaResolvers = {};
+  let nextMediaPromiseId = 0;
+
+  function requestMediaPermissions(constraints) {
+    const mediaPromiseId = nextMediaPromiseId++;
+    const promise = new Promise((resolve, reject) => {
+      pendingMediaResolvers[mediaPromiseId] = (granted) => {
+        delete pendingMediaResolvers[mediaPromiseId];
+        resolve(granted);
+      };
+    });
+
+    window.parent.postMessage({
+      type: 'requestMediaPermission',
+      constraints: constraints,
+      promiseId: mediaPromiseId,
+    }, '*');
+
+    return promise;
+  }
+
+  let originalGetUserMedia = realOriginalGetUserMedia;
+
+  function interceptGetUserMedia() {
+    if (navigator.mediaDevices) {
+      Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
+        value: function(constraints) {
+          return requestMediaPermissions(constraints).then((granted) => {
+            if (granted) {
+              if (originalGetUserMedia) {
+                return originalGetUserMedia(constraints);
+              } else {
+                throw new Error("Original getUserMedia not available.");
+              }
+            } else {
+              throw new DOMException('Permission denied', 'NotAllowedError');
+            }
+          });
+        },
+        writable: false,
+        configurable: false
+      });
+    }
+  }
+
+  interceptGetUserMedia();
+
+  const observer = new MutationObserver(function(mutationsList, observer) {
+    for (const mutation of mutationsList) {
+      if (mutation.type === 'reconfigured' && mutation.name === 'getUserMedia' && mutation.object === navigator.mediaDevices) {
+        interceptGetUserMedia();
+      } else if (mutation.type === 'attributes' && mutation.attributeName === 'getUserMedia' && mutation.target === navigator.mediaDevices) {
+        interceptGetUserMedia();
+      } else if (mutation.type === 'childList' && mutation.addedNodes) {
+        mutation.addedNodes.forEach(node => {
+          if (node === navigator.mediaDevices) {
+            interceptGetUserMedia();
+          }
+        });
+      }
+    }
+  });
+
+  function interceptSpeechRecognition() {
+    if (!window.SpeechRecognition && !window.webkitSpeechRecognition) {
+      return;
+    }
+
+    const OriginalSpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    const SpeechRecognitionWrapper = function(...args) {
+      const recognizer = new OriginalSpeechRecognition(...args);
+      const originalStart = recognizer.start.bind(recognizer);
+
+      recognizer.start = function() {
+        requestMediaPermissions({ audio: true }).then(granted => {
+          if (granted) {
+            originalStart();
+          } else {
+            const errorEvent = new SpeechRecognitionErrorEvent('error');
+            errorEvent.error = 'not-allowed'; // This is the standard error for permission denial.
+            recognizer.dispatchEvent(errorEvent);
+          }
+        });
+      };
+
+      return recognizer;
+    };
+
+    SpeechRecognitionWrapper.prototype = OriginalSpeechRecognition.prototype;
+    SpeechRecognitionWrapper.prototype.constructor = SpeechRecognitionWrapper;
+
+    if (window.SpeechRecognition) {
+      window.SpeechRecognition = SpeechRecognitionWrapper;
+    }
+    if (window.webkitSpeechRecognition) {
+      window.webkitSpeechRecognition = SpeechRecognitionWrapper;
+    }
+  }
+
+  interceptSpeechRecognition();
+
+  window.addEventListener('message', function(event) {
+    if (event.data) {
+      if (event.data.type === 'resolveMediaPermission') {
+        const { promiseId, granted } = event.data;
+        if (pendingMediaResolvers[promiseId]) {
+          pendingMediaResolvers[promiseId](granted);
+        }
+      }
+    }
+  });
+
+})();</script><script ws-interception-config="{&quot;parentOrigin&quot;:&quot;https://gemini.google.com&quot;,&quot;proxiedDomains&quot;:[]}" data-bard-client-injected="true">(function(){'use strict';var u=typeof Object.defineProperties=="function"?Object.defineProperty:function(b,d,e){if(b==Array.prototype||b==Object.prototype)return b;b[d]=e.value;return b};function v(b){b=["object"==typeof globalThis&&globalThis,b,"object"==typeof window&&window,"object"==typeof self&&self,"object"==typeof global&&global];for(var d=0;d<b.length;++d){var e=b[d];if(e&&e.Math==Math)return e}throw Error("Cannot find global object");}var w=v(this);
+function y(b,d){if(d)a:{var e=w;b=b.split(".");for(var h=0;h<b.length-1;h++){var k=b[h];if(!(k in e))break a;e=e[k]}b=b[b.length-1];h=e[b];d=d(h);d!=h&&d!=null&&u(e,b,{configurable:!0,writable:!0,value:d})}}function z(b){function d(h){return b.next(h)}function e(h){return b.throw(h)}return new Promise(function(h,k){function m(n){n.done?h(n.value):Promise.resolve(n.value).then(d,e).then(m,k)}m(b.next())})}y("globalThis",function(b){return b||w});/*
+
+ Copyright The Closure Library Authors.
+ SPDX-License-Identifier: Apache-2.0
+*/
+function A(b,d){function e(){}e.prototype=d.prototype;b.i=d.prototype;b.prototype=new e;b.prototype.constructor=b;b.h=function(h,k,m){for(var n=Array(arguments.length-2),p=2;p<arguments.length;p++)n[p-2]=arguments[p];return d.prototype[k].apply(h,n)}};function B(b,d,e="*"){function h(a){if(typeof a==="string")return F.encode(a).buffer;if(a instanceof ArrayBuffer)return a.slice(0);if(ArrayBuffer.isView(a))return a.buffer.slice(a.byteOffset,a.byteOffset+a.byteLength);throw Error("Invalid data type");}function k(a){a=h(a);var f={type:"send",data:new Uint8Array(a)},g;(g=r)==null||g.postMessage(f,[a])}function m(){if(!r)throw Error("Data port not captured yet.");r.onmessage=a=>{if(a.data.type==="message"){a=new MessageEvent("message",{data:G.decode(a.data.data)});
+let f;(f=c.onmessage)==null||f.call(c,a);c.dispatchEvent(a)}}}function n(){if(!t)throw Error("Control port not captured yet.");t.onmessage=a=>{switch(a.data.type){case "open":l=1;var f=new Event("open"),g;(g=c.onopen)==null||g.call(c,f);c.dispatchEvent(f);q.forEach(H=>{k(H)});q=[];break;case "close":g=a.data;l=3;g=new CloseEvent("close",{code:g.code,reason:g.reason,wasClean:g.wasClean});(f=c.onclose)==null||f.call(c,g);c.dispatchEvent(g);break;case "error":l=3;f=new Event("error");let x;(x=c.onerror)==
+null||x.call(c,f);c.dispatchEvent(f)}}}function p(a){return z(function*(){var f=new MessageChannel;t=f.port1;var g=new MessageChannel;r=g.port1;n();m();window.parent.postMessage({type:"websocket_open",portOrdering:["control","data"],url:b,protocols:a||[],connectionId:I},e,[f.port2,g.port2])}())}var c=Reflect.construct(EventTarget,[],new.target);c.CONNECTING=0;c.OPEN=1;c.CLOSING=2;c.CLOSED=3;c.url=b;c.binaryType="arraybuffer";c.protocol="";c.extensions="";var l=0,t=null,r=null,q=[],F=new TextEncoder,
+G=new TextDecoder;c.onopen=null;c.onmessage=null;c.onclose=null;c.onerror=null;Object.defineProperty(c,"readyState",{get:()=>l,enumerable:!0,configurable:!0});Object.defineProperty(c,"bufferedAmount",{get:()=>{var a=0;q.forEach(f=>{a+=typeof f==="string"?f.length:f.byteLength});return a},enumerable:!0,configurable:!0});var I=function(){var a;return((a=globalThis.crypto)==null?0:a.randomUUID)?globalThis.crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,f=>{var g=Math.random()*
+16|0;return(f==="x"?g:g&3|8).toString(16)})}();c.send=a=>{if(l===1)a instanceof Blob?a.arrayBuffer().then(f=>{k(f)}):k(a);else if(l===0)if(typeof a==="string")q.push(a);else if(a instanceof ArrayBuffer||ArrayBuffer.isView(a))q.push(h(a));else throw Error("Sending Blob is not supported before the connection is open.");else console.debug("WebSocket send called in CLOSING or CLOSED state; ignored.")};c.close=(a=1E3,f="")=>{if(l!==2&&l!==3){l=2;a={type:"close",code:a,reason:f,wasClean:a===1E3};var g;
+(g=t)==null||g.postMessage(a)}};Promise.resolve().then(()=>p(d));return c}A(B,EventTarget);var C=document.currentScript,D=C==null?void 0:C.getAttribute("ws-interception-config");if(!D)throw Error("WebSocket Interceptor: Missing ws-interception-config attribute in the script tag.");var E=JSON.parse(D);if(!E.parentOrigin||typeof E.parentOrigin!=="string")throw Error("WebSocket Interceptor: Invalid parentOrigin in ws-interception-config");
+(function(b){var d=Object.getOwnPropertyDescriptor(window,"WebSocket");if(!d||d.writable||d.configurable)d=Object.assign(function(e,h){try{let k=(new URL(e)).hostname;if(b.proxiedDomains.some(m=>k===m||k.endsWith(`.${m}`)))return new B(e,h,b.parentOrigin)}catch(k){throw window.parent.postMessage({type:"websocket_blocked",url:e,reason:"blocked_invalid_url"},b.parentOrigin),new DOMException(`WebSocket connection to '${e}' is not allowed in Canvas.`,"SecurityError");}window.parent.postMessage({type:"websocket_blocked",
+url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMException(`WebSocket connection to '${e}' is not allowed in Canvas.`,"SecurityError");},{CONNECTING:0,OPEN:1,CLOSING:2,CLOSED:3}),Object.defineProperty(window,"WebSocket",{value:d,writable:!1,configurable:!1})})({proxiedDomains:E.proxiedDomains||[],parentOrigin:E.parentOrigin});}).call(this);
+</script><script data-bard-client-injected="true">((function(modelInformation) {
+  const originalFetch = window.fetch;
+  // TODO: b/421908508 - Move these out of the script and match all generative AI model calls.
+  let googleLlmBaseApiUrls = [
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.textModelName + ':streamGenerateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.textModelName + ':generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageModelName + ':predict',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageModelName + ':predictLongRunning',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageEditModelName + ':generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageTransformModelName + ':generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.videoModelName + ':predict',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.videoModelName + ':predictLongRunning',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.ttsModelName + ':generateContent',
+  ];
+  modelInformation.deprecatedTextModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+    );
+  });
+  modelInformation.deprecatedImageModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':predict',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':predictLongRunning',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+    );
+  });
+  modelInformation.deprecatedGenerateImageModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+    );
+  });
+  modelInformation.deprecatedImageTransformModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+    );
+  });
+
+  const pendingFetchResolvers = {};
+  let nextPromiseId = 0;
+
+  function handleStringInput(input, optionsArgument) {
+    const actualUrl = input;
+    const fetchCallArgs = [actualUrl, optionsArgument];
+    const effectiveOptions = optionsArgument || {};
+    const bodyForApiKeyCheck = effectiveOptions.body;
+    const bodyForPostMessage = effectiveOptions.body;
+    return { actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage };
+  }
+
+  function handleRequestInput(input, optionsArgument) {
+    const actualUrl = input.url;
+    const fetchCallArgs = [input, optionsArgument];
+    const effectiveOptions = { method: input.method, headers: new Headers(input.headers) };
+    let bodyForApiKeyCheck;
+    let bodyForPostMessage;
+
+    if (optionsArgument) {
+      if (optionsArgument.method) effectiveOptions.method = optionsArgument.method;
+      if (optionsArgument.headers) effectiveOptions.headers = new Headers(optionsArgument.headers);
+      if ('body' in optionsArgument) {
+        bodyForApiKeyCheck = optionsArgument.body;
+        bodyForPostMessage = optionsArgument.body;
+      } else {
+        bodyForApiKeyCheck = undefined;
+        bodyForPostMessage = input.body;
+      }
+    } else {
+      bodyForApiKeyCheck = undefined;
+      bodyForPostMessage = input.body;
+    }
+    return { actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage };
+  }
+
+  window.fetch = function(input, optionsArgument) {
+    let actualUrl;
+    let fetchCallArgs;
+    let effectiveOptions = {};
+    let bodyForApiKeyCheck;
+    let bodyForPostMessage;
+
+    if (typeof input === 'string') {
+      ({actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage} = handleStringInput(input, optionsArgument));
+    } else if (input instanceof Request) {
+      ({actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage} = handleRequestInput(input, optionsArgument));
+    } else {
+      return originalFetch.apply(window, [input, optionsArgument]);
+    }
+
+    effectiveOptions.method = effectiveOptions.method || 'GET';
+    if (!effectiveOptions.headers) {
+      effectiveOptions.headers = new Headers();
+    }
+
+
+    if (typeof actualUrl === 'string' && googleLlmBaseApiUrls.some((url) => actualUrl.startsWith(url))) {
+      let apiKeyIsNull = true;
+
+      const regex = new RegExp("models/([^:]+)");
+      const modelNameMatch = actualUrl.match(regex);
+      const modelName = modelNameMatch ? modelNameMatch[1] : 'unspecified';
+
+
+      try {
+        const urlObject = new URL(actualUrl);  // Use URL object for robust parsing
+        const apiKeyParam = urlObject.searchParams.get('key');
+        if (apiKeyParam) {
+          apiKeyIsNull = false;
+        }
+      } catch (e) {
+        // Continue checks even if URL parsing fails
+      }
+
+      if (apiKeyIsNull && effectiveOptions.headers) {
+        const h = new Headers(effectiveOptions.headers);
+        const apiKeyHeaderValue = h.get('X-API-Key') || h.get('x-api-key');
+        if (apiKeyHeaderValue) {
+          apiKeyIsNull = false;
+          return originalFetch.apply(window, fetchCallArgs);
+        }
+      }
+
+      if (apiKeyIsNull && effectiveOptions.method && ['POST', 'PUT', 'PATCH'].includes(effectiveOptions.method.toUpperCase()) && typeof bodyForApiKeyCheck === 'string') {
+        try {
+          const bodyData = JSON.parse(bodyForApiKeyCheck);
+          if (bodyData && bodyData.apiKey) {
+            apiKeyIsNull = false;
+            return originalFetch.apply(window, fetchCallArgs);
+          }
+        } catch (e) {
+          // Ignore JSON parsing errors
+        }
+      }
+
+      if(apiKeyIsNull) {
+        const promiseId = nextPromiseId++;
+        const promise = new Promise((resolve) => {
+          pendingFetchResolvers[promiseId] = (resolvedResponse) => {
+            delete pendingFetchResolvers[promiseId];
+            resolve(resolvedResponse);
+          };
+        });
+
+        let serializedBodyForPostMessage;
+        if (typeof bodyForPostMessage === 'string' || bodyForPostMessage == null) {
+            serializedBodyForPostMessage = bodyForPostMessage;
+        } else if (bodyForPostMessage instanceof ReadableStream) {
+            serializedBodyForPostMessage = null;
+        } else {
+            try {
+                serializedBodyForPostMessage = JSON.stringify(bodyForPostMessage);
+            } catch (e) {
+                serializedBodyForPostMessage = null;
+            }
+        }
+
+        const messageOptions = {
+            method: effectiveOptions.method,
+            headers: Object.fromEntries(new Headers(effectiveOptions.headers).entries()),
+            body: serializedBodyForPostMessage
+        };
+
+        window.parent.postMessage({
+          type: 'requestFetch',
+          url: actualUrl,
+          modelName: modelName,
+          options: messageOptions,
+          promiseId: promiseId,
+        }, '*');
+
+        return promise;
+      }
+      return originalFetch.apply(window, fetchCallArgs);
+    }
+    return originalFetch.apply(window, fetchCallArgs);
+  };
+
+  window.addEventListener('message', function(event) {
+    if (event.data && event.data.type === 'resolveFetch') {
+      const { promiseId, response } = event.data;
+      if (pendingFetchResolvers[promiseId]) {
+        try {
+          const reconstructedResponse = new Response(response.body, {
+            status: response.status,
+            statusText: response.statusText,
+            headers: new Headers(response.headers),
+          });
+          pendingFetchResolvers[promiseId](reconstructedResponse);
+        } catch (error) {
+          pendingFetchResolvers[promiseId](new Response(null, { status: 500, statusText: "Interceptor Response Reconstruction Error" }));
+        }
+      }
+    }
+  });
+
+}))({"textModelName":"gemini-3-flash-preview","imageModelName":"imagen-4.0-generate-001","imageEditModelName":"gemini-3.1-flash-image","imageTransformModelName":"gemini-3-pro-image","videoModelName":"veo-2.0-generate-001","ttsModelName":"gemini-2.5-flash-preview-tts","deprecatedTextModelNames":["gemini-2.0-flash","gemini-2.5-flash","gemini-2.5-flash-preview-04-17","gemini-2.5-flash-preview-05-20","gemini-2.5-flash-preview-09-2025"],"deprecatedImageModelNames":["imagen-3.0-generate-001","imagen-3.0-generate-002"],"deprecatedGenerateImageModelNames":["gemini-2.5-flash-image-preview","gemini-2.5-flash-image","gemini-3.1-flash-image-preview"],"deprecatedImageTransformModelNames":["gemini-3-pro-image-preview-11-2025"]})</script><script data-bard-client-injected="true">(function() {
+  const OVERLAY_SELECTOR =
+    'dialog[open], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="combobox"]';
+
+  function isVisibleOverlay(element) {
+    if (element.closest('[hidden], [aria-hidden="true"], [inert]')) {
+      return false;
+    }
+    if (window.getComputedStyle(element).visibility === 'hidden') {
+      return false;
+    }
+    for (let cur = element; cur; cur = cur.parentElement) {
+      if (window.getComputedStyle(cur).display === 'none') {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function hasOpenOverlay() {
+    const candidates = document.querySelectorAll(OVERLAY_SELECTOR);
+    for (let i = 0; i < candidates.length; i++) {
+      if (isVisibleOverlay(candidates[i])) {
+        return true;
+      }
+    }
+    try {
+      if (document.querySelector('[popover]:popover-open')) {
+        return true;
+      }
+    } catch (e) {
+      // Ignore engines that do not support :popover-open.
+    }
+    return false;
+  }
+
+  function isNonEmptySearchInput(target) {
+    return (
+      Boolean(target) &&
+      target.tagName === 'INPUT' &&
+      typeof target.type === 'string' &&
+      target.type.toLowerCase() === 'search' &&
+      typeof target.value === 'string' &&
+      target.value.length > 0
+    );
+  }
+
+  function shouldIgnoreEscape(event) {
+    return (
+      event.key !== 'Escape' ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      event.isComposing ||
+      event.repeat ||
+      event.keyCode === 229 ||
+      isNonEmptySearchInput(event.target)
+    );
+  }
+
+  let shouldIgnoreCaptureState = false;
+
+  window.addEventListener(
+    'keydown',
+    function(event) {
+      if (event.key === 'Escape') {
+        shouldIgnoreCaptureState =
+          hasOpenOverlay() || isNonEmptySearchInput(event.target);
+      }
+    },
+    {capture: true},
+  );
+
+  window.addEventListener('keydown', function(event) {
+    if (
+      shouldIgnoreEscape(event) ||
+      event.defaultPrevented ||
+      shouldIgnoreCaptureState
+    ) {
+      return;
+    }
+    const wasBlockedOnCapture = shouldIgnoreCaptureState;
+    queueMicrotask(function() {
+      if (event.defaultPrevented || wasBlockedOnCapture) {
+        return;
+      }
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({'type': 'escapeKey'}, '*');
+      }
+    });
+  });
+})();</script><script data-bard-client-injected="true">(function() {
+  function normalizeSlug(str) {
+    try {
+      return str
+        .trim()
+        .toLowerCase()
+        .replace(/[^p{L}p{N}s_-]/gu, '')
+        .replace(/s+/g, '-');
+    } catch (e) {
+      return str
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9s_-]/g, '')
+        .replace(/s+/g, '-');
+    }
+  }
+
+  function findTargetElement(hash) {
+    if (!hash || hash === '#') {
+      return null;
+    }
+    const rawId = hash.startsWith('#') ? hash.slice(1) : hash;
+    let decodedId = rawId;
+    try {
+      decodedId = decodeURIComponent(rawId);
+    } catch (e) {
+      // Ignore URI malformed errors.
+    }
+
+    // 1. Direct ID match (raw and decoded).
+    let target = document.getElementById(rawId) || document.getElementById(decodedId);
+    if (target) {
+      return target;
+    }
+
+    // 2. Name attribute match (<a name="...">).
+    try {
+      if (typeof CSS !== 'undefined' && CSS.escape) {
+        target =
+          document.querySelector('[name="' + CSS.escape(rawId) + '"]') ||
+          document.querySelector('[name="' + CSS.escape(decodedId) + '"]');
+      } else {
+        const namedElements = document.getElementsByName(rawId);
+        if (namedElements && namedElements.length > 0) {
+          return namedElements[0];
+        }
+      }
+    } catch (e) {
+      // Ignore querySelector syntax errors.
+    }
+    if (target) {
+      return target;
+    }
+
+    // 3. Match heading text by slug (for Markdown TOCs where headings lack explicit IDs).
+    const targetSlug = normalizeSlug(decodedId);
+    if (targetSlug) {
+      for (const heading of document.querySelectorAll('h1, h2, h3, h4, h5, h6')) {
+        if (normalizeSlug(heading.textContent || '') === targetSlug) {
+          return heading;
+        }
+      }
+    }
+
+    return null;
+  }
+
+  document.addEventListener('click', function(event) {
+    const target = event.target;
+    const anchor = target && typeof target.closest === 'function' ? target.closest('a') : null;
+    if (!anchor) {
+      return;
+    }
+
+    const href = anchor.getAttribute('href');
+    if (
+      !href ||
+      href.trim().toLowerCase().startsWith('javascript:') ||
+      anchor.hasAttribute('download')
+    ) {
+      return;
+    }
+
+    // Check if the link is an in-page hash / anchor link.
+    if (href.startsWith('#')) {
+      event.preventDefault();
+      const targetElement = findTargetElement(href);
+      if (targetElement) {
+        targetElement.scrollIntoView({behavior: 'smooth', block: 'start'});
+      }
+      return;
+    }
+
+    // Check if the URL has the same origin/pathname but with a hash.
+    try {
+      const url = new URL(anchor.href, window.location.href);
+      if (
+        url.hash &&
+        url.origin === window.location.origin &&
+        url.pathname === window.location.pathname
+      ) {
+        event.preventDefault();
+        const targetElement = findTargetElement(url.hash);
+        if (targetElement) {
+          targetElement.scrollIntoView({behavior: 'smooth', block: 'start'});
+        }
+        return;
+      }
+    } catch (e) {
+      // Fall through if URL parsing fails.
+    }
+
+    // For all external or full navigation links, prevent iframe-level navigation
+    // (which breaks in AGSA WebView or sandboxed iframes) and ensure they open
+    // safely in a new tab/window.
+    if (anchor.target !== '_blank') {
+      event.preventDefault();
+      window.open(anchor.href, '_blank', 'noopener,noreferrer');
+    }
+  }, {capture: true});
+})();</script><script data-bard-client-injected="true">(function(){'use strict';function a(){window.parent.postMessage({type:"interaction"},"*")}window.addEventListener("click",a,{capture:!0,passive:!0});window.addEventListener("touchstart",a,{capture:!0,passive:!0});window.addEventListener("keydown",a,{capture:!0,passive:!0});}).call(this);
+</script><script data-bard-client-injected="true">(function() {
+  const originalConsoleLog = console.log;
+  const originalConsoleError = console.error;
+
+    /**
+   * Normalizes an error event or a promise rejection reason into a structured error object.
+   * @param {*} errorEventOrReason The error object or reason.
+   * @return {object} Structured error data { message, name, stack }.
+   */
+  function getErrorObject(errorEventOrReason) {
+    if (errorEventOrReason instanceof Error) {
+      return {
+        message: errorEventOrReason.message,
+        name: errorEventOrReason.name,
+        stack: errorEventOrReason.stack,
+      };
+    }
+    // Fallback for non-Error objects.
+    try {
+      return {
+        message: JSON.stringify(errorEventOrReason),
+        name: 'UnknownErrorType',
+        stack: null,
+      };
+    } catch (e) {
+      return {
+        message: String(errorEventOrReason),
+        name: 'UnknownErrorTypeNonStringifiable',
+        stack: null,
+      };
+    }
+  }
+
+  /**
+   * Converts an array of arguments (from log/error) into a single string.
+   * Handles Error objects specially to include their message and stack.
+   * @param {Array<*>} args - Arguments passed to console methods.
+   * @return {string} A string representation of the arguments.
+   */
+  function stringifyArgs(args) {
+    return args
+      .map((arg) => {
+        if (arg instanceof Error) {
+          const {message, stack} = arg;
+          return `Error: ${message}${stack ? ('\nStack: ' + stack) : ''}`;
+        }
+        if (typeof arg === 'object' && arg !== null) {
+          try {
+            return JSON.stringify(arg);
+          } catch (error) {
+            return '[Circular Object]';
+          }
+        } else {
+          return String(arg);
+        }
+      })
+      .join(' ');
+  }
+
+  console.log = function(...args) {
+    const logString = stringifyArgs(args);
+    window.parent.postMessage({ type: 'log', message: logString }, '*');
+    originalConsoleLog.apply(console, args);
+  };
+
+  console.error = function(...args) {
+    let errorData;
+    if (args.length > 0 && args[0] instanceof Error) {
+      const err = args[0];
+      // If the first arg is an Error, capture its details.
+      errorData = {
+        type: 'error',
+        source: 'CONSOLE_ERROR',
+        ...getErrorObject(err),
+        rawArgsString: stringifyArgs(args.slice(1)),
+        timestamp: new Date().toISOString(),
+      };
+    } else {
+      // If not an Error object, treat all args as a general error message.
+      errorData = {
+        type: 'error',
+        source: 'CONSOLE_ERROR',
+        message: stringifyArgs(args),
+        name: 'ConsoleLoggedError',
+        stack: null,
+        timestamp: new Date().toISOString(),
+      };
+    }
+    window.parent.postMessage(errorData, '*');
+    originalConsoleError.apply(console, args);
+  };
+
+  // Listen for global unhandled synchronous errors.
+  window.addEventListener('error', function(event) {
+    const errorDetails = event.error ? getErrorObject(event.error) : {
+      message: event.message,
+      name: 'GlobalError',
+      stack: null,
+      filename: event.filename,
+      lineno: event.lineno,
+      colno: event.colno,
+    };
+
+    window.parent.postMessage({
+      type: 'error',
+      source: 'global',
+      ...errorDetails,
+      message: errorDetails.message || event.message,
+      timestamp: new Date().toISOString(),
+    }, '*');
+  });
+
+  // Listen for unhandled promise rejections (asynchronous errors).
+  window.addEventListener('unhandledrejection', function(event) {
+    const errorDetails = getErrorObject(event.reason);
+
+    window.parent.postMessage({
+      type: 'error',
+      source: 'unhandledrejection',
+      ...errorDetails,
+      message: errorDetails.message || 'Unhandled Promise Rejection',
+      timestamp: new Date().toISOString(),
+    }, '*');
+  });
+
+})();</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <title>Tabungan Kata Korea — PWA &amp; Simulasi Floating Overlay</title>
+
+  <!-- Meta Tag PWA & Dukungan iOS Safari Standalone -->
+  <meta name="theme-color" content="#e11d48">
+  <meta name="description" content="Tabungan kosakata Korea harian dengan simulasi layar mengambang dan dukungan PWA offline.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="KataKorea">
+
+  <!-- Ikon Apple Touch & Favicon SVG Dinamis -->
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23f43f5e'/%3E%3Cstop offset='100%25' stop-color='%23f59e0b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='112' fill='url(%23g)'/%3E%3Ctext x='256' y='325' font-family='sans-serif' font-weight='800' font-size='240' fill='white' text-anchor='middle'%3E%ED%95%9C%3C/text%3E%3C/svg%3E">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23f43f5e'/%3E%3Cstop offset='100%25' stop-color='%23f59e0b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='192' height='192' rx='44' fill='url(%23g)'/%3E%3Ctext x='96' y='124' font-family='sans-serif' font-weight='800' font-size='92' fill='white' text-anchor='middle'%3E%ED%95%9C%3C/text%3E%3C/svg%3E">
+  <!-- Link Manifest dinamis akan disuntikkan melalui Blob URL saat inisialisasi -->
+  <link id="dynamicManifestLink" rel="manifest" href="blob:https://2m3pozaxc20fp9b0fpoq80ffmfaow1zc79sguxf08hgx9uiwa5-h1029127910.scf.usercontent.goog/7f9196e0-febf-4474-8ca6-c3f4956c31d4">
+
+  <!-- Memuat Tailwind CSS untuk tata letak responsif dan utilitas modern -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Memuat font Inter & Noto Sans KR untuk tampilan Hangul yang jelas -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Noto+Sans+KR:wght@500;700;800&amp;display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            kr: ['"Noto Sans KR"', 'sans-serif'],
+          },
+          colors: {
+            hanji: {
+              50: '#fdfbf7',
+              100: '#f8f4ec',
+              200: '#efe7d8',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Nuansa editorial hangat ala kertas Hanji Korea yang bersih & tajam */
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #fdfbf7;
+      color: #1c1917;
+      overflow-x: hidden;
+    }
+
+    .font-hangul {
+      font-family: 'Noto Sans KR', sans-serif;
+    }
+
+    /* Wallpaper gradasi pastel hangat & senja Seoul ala layar ponsel modern */
+    .phone-wallpaper {
+      background:
+        radial-gradient(circle at 18% 18%, rgba(251, 113, 133, 0.72) 0%, transparent 46%),
+        radial-gradient(circle at 86% 24%, rgba(251, 191, 36, 0.55) 0%, transparent 46%),
+        radial-gradient(circle at 48% 86%, rgba(129, 140, 248, 0.5) 0%, transparent 52%),
+        linear-gradient(162deg, #1f1635 0%, #3b1d4a 48%, #18181b 100%);
+    }
+
+    /* Animasi mengambang lembut pada bubble saat diam */
+    @keyframes gentleFloat {
+      0%, 100% {
+        transform: translateY(0px);
+      }
+      50% {
+        transform: translateY(-4px);
+      }
+    }
+
+    .floating-idle {
+      animation: gentleFloat 3.2s ease-in-out infinite;
+    }
+
+    /* Transisi halus saat bubble menempel (snap) ke tepi kiri/kanan layar ponsel */
+    .bubble-snap-transition {
+      transition: left 0.28s cubic-bezier(0.22, 1, 0.36, 1), top 0.2s ease-out;
+    }
+
+    /* Scrollbar tipis untuk daftar kata dan kartu detail */
+    .custom-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(168, 162, 158, 0.45);
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(120, 113, 108, 0.7);
+    }
+
+    /* Mode layar penuh ponsel ketika dibuka langsung di perangkat mobile */
+    body.mobile-phone-focus-mode #leftWorkspaceSection {
+      display: none;
+    }
+    body.mobile-phone-focus-mode #rightPhoneAside {
+      grid-column: span 12 / span 12;
+    }
+  </style>
+<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:Inter, sans-serif;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0px}.inset-x-3\.5{left:0.875rem;right:0.875rem}.bottom-12{bottom:3rem}.bottom-4{bottom:1rem}.left-3\.5{left:0.875rem}.right-4{right:1rem}.top-0{top:0px}.top-1\/2{top:50%}.top-14{top:3.5rem}.z-10{z-index:10}.z-20{z-index:20}.z-30{z-index:30}.z-40{z-index:40}.z-50{z-index:50}.mx-auto{margin-left:auto;margin-right:auto}.my-auto{margin-top:auto;margin-bottom:auto}.mb-1{margin-bottom:0.25rem}.mb-1\.5{margin-bottom:0.375rem}.mb-2{margin-bottom:0.5rem}.mb-3{margin-bottom:0.75rem}.mb-4{margin-bottom:1rem}.mt-0\.5{margin-top:0.125rem}.mt-1{margin-top:0.25rem}.mt-1\.5{margin-top:0.375rem}.mt-3{margin-top:0.75rem}.mt-4{margin-top:1rem}.mt-8{margin-top:2rem}.mt-2\.5{margin-top:0.625rem}.block{display:block}.inline-block{display:inline-block}.flex{display:flex}.inline-flex{display:inline-flex}.grid{display:grid}.hidden{display:none}.h-1{height:0.25rem}.h-1\.5{height:0.375rem}.h-10{height:2.5rem}.h-11{height:2.75rem}.h-2{height:0.5rem}.h-2\.5{height:0.625rem}.h-3\.5{height:0.875rem}.h-4{height:1rem}.h-5{height:1.25rem}.h-8{height:2rem}.h-9{height:2.25rem}.h-\[620px\]{height:620px}.h-full{height:100%}.max-h-\[540px\]{max-height:540px}.max-h-\[80vh\]{max-height:80vh}.min-h-screen{min-height:100vh}.w-1\.5{width:0.375rem}.w-10{width:2.5rem}.w-11{width:2.75rem}.w-2{width:0.5rem}.w-24{width:6rem}.w-28{width:7rem}.w-3\.5{width:0.875rem}.w-4{width:1rem}.w-4\/5{width:80%}.w-5{width:1.25rem}.w-8{width:2rem}.w-9{width:2.25rem}.w-full{width:100%}.min-w-0{min-width:0px}.max-w-2xl{max-width:42rem}.max-w-7xl{max-width:80rem}.max-w-\[132px\]{max-width:132px}.max-w-\[375px\]{max-width:375px}.max-w-sm{max-width:24rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.-translate-y-1\/2{--tw-translate-y:-50%;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@keyframes pulse{50%{opacity:.5}}.animate-pulse{animation:pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite}.cursor-grab{cursor:grab}.cursor-pointer{cursor:pointer}.touch-none{touch-action:none}.select-none{-webkit-user-select:none;user-select:none}.list-inside{list-style-position:inside}.list-decimal{list-style-type:decimal}.grid-cols-1{grid-template-columns:repeat(1, minmax(0, 1fr))}.grid-cols-4{grid-template-columns:repeat(4, minmax(0, 1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-center{align-items:center}.items-baseline{align-items:baseline}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:0.25rem}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-2\.5{gap:0.625rem}.gap-3{gap:0.75rem}.gap-4{gap:1rem}.gap-6{gap:1.5rem}.space-y-1\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.375rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.375rem * var(--tw-space-y-reverse))}.space-y-3 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.75rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.75rem * var(--tw-space-y-reverse))}.space-y-4 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem * var(--tw-space-y-reverse))}.space-y-5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.25rem * var(--tw-space-y-reverse))}.space-y-6 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.5rem * var(--tw-space-y-reverse))}.space-y-0\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.125rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.125rem * var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rounded{border-radius:0.25rem}.rounded-2xl{border-radius:1rem}.rounded-3xl{border-radius:1.5rem}.rounded-\[1px\]{border-radius:1px}.rounded-\[2\.1rem\]{border-radius:2.1rem}.rounded-\[2\.6rem\]{border-radius:2.6rem}.rounded-\[3px\]{border-radius:3px}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:0.5rem}.rounded-md{border-radius:0.375rem}.rounded-xl{border-radius:0.75rem}.border{border-width:1px}.border-2{border-width:2px}.border-\[3px\]{border-width:3px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-l-2{border-left-width:2px}.border-amber-200{--tw-border-opacity:1;border-color:rgb(253 230 138 / var(--tw-border-opacity, 1))}.border-amber-200\/80{border-color:rgb(253 230 138 / 0.8)}.border-emerald-200{--tw-border-opacity:1;border-color:rgb(167 243 208 / var(--tw-border-opacity, 1))}.border-emerald-200\/70{border-color:rgb(167 243 208 / 0.7)}.border-rose-100{--tw-border-opacity:1;border-color:rgb(255 228 230 / var(--tw-border-opacity, 1))}.border-rose-200{--tw-border-opacity:1;border-color:rgb(254 205 211 / var(--tw-border-opacity, 1))}.border-rose-200\/50{border-color:rgb(254 205 211 / 0.5)}.border-rose-400\/85{border-color:rgb(251 113 133 / 0.85)}.border-stone-100{--tw-border-opacity:1;border-color:rgb(245 245 244 / var(--tw-border-opacity, 1))}.border-stone-200{--tw-border-opacity:1;border-color:rgb(231 229 228 / var(--tw-border-opacity, 1))}.border-stone-200\/70{border-color:rgb(231 229 228 / 0.7)}.border-stone-200\/80{border-color:rgb(231 229 228 / 0.8)}.border-stone-200\/90{border-color:rgb(231 229 228 / 0.9)}.border-stone-300{--tw-border-opacity:1;border-color:rgb(214 211 209 / var(--tw-border-opacity, 1))}.border-stone-800{--tw-border-opacity:1;border-color:rgb(41 37 36 / var(--tw-border-opacity, 1))}.border-white\/20{border-color:rgb(255 255 255 / 0.2)}.border-white\/80{border-color:rgb(255 255 255 / 0.8)}.border-rose-300{--tw-border-opacity:1;border-color:rgb(253 164 175 / var(--tw-border-opacity, 1))}.bg-\[\#fdfbf7\]\/90{background-color:rgb(253 251 247 / 0.9)}.bg-amber-50{--tw-bg-opacity:1;background-color:rgb(255 251 235 / var(--tw-bg-opacity, 1))}.bg-amber-500{--tw-bg-opacity:1;background-color:rgb(245 158 11 / var(--tw-bg-opacity, 1))}.bg-black\/35{background-color:rgb(0 0 0 / 0.35)}.bg-emerald-100{--tw-bg-opacity:1;background-color:rgb(209 250 229 / var(--tw-bg-opacity, 1))}.bg-emerald-400{--tw-bg-opacity:1;background-color:rgb(52 211 153 / var(--tw-bg-opacity, 1))}.bg-emerald-50{--tw-bg-opacity:1;background-color:rgb(236 253 245 / var(--tw-bg-opacity, 1))}.bg-emerald-600{--tw-bg-opacity:1;background-color:rgb(5 150 105 / var(--tw-bg-opacity, 1))}.bg-hanji-50{--tw-bg-opacity:1;background-color:rgb(253 251 247 / var(--tw-bg-opacity, 1))}.bg-rose-400\/80{background-color:rgb(251 113 133 / 0.8)}.bg-rose-50{--tw-bg-opacity:1;background-color:rgb(255 241 242 / var(--tw-bg-opacity, 1))}.bg-rose-600{--tw-bg-opacity:1;background-color:rgb(225 29 72 / var(--tw-bg-opacity, 1))}.bg-sky-100{--tw-bg-opacity:1;background-color:rgb(224 242 254 / var(--tw-bg-opacity, 1))}.bg-stone-100{--tw-bg-opacity:1;background-color:rgb(245 245 244 / var(--tw-bg-opacity, 1))}.bg-stone-50{--tw-bg-opacity:1;background-color:rgb(250 250 249 / var(--tw-bg-opacity, 1))}.bg-stone-50\/90{background-color:rgb(250 250 249 / 0.9)}.bg-stone-700{--tw-bg-opacity:1;background-color:rgb(68 64 60 / var(--tw-bg-opacity, 1))}.bg-stone-900{--tw-bg-opacity:1;background-color:rgb(28 25 23 / var(--tw-bg-opacity, 1))}.bg-stone-950\/60{background-color:rgb(12 10 9 / 0.6)}.bg-stone-950\/65{background-color:rgb(12 10 9 / 0.65)}.bg-stone-950\/90{background-color:rgb(12 10 9 / 0.9)}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.bg-white\/15{background-color:rgb(255 255 255 / 0.15)}.bg-white\/20{background-color:rgb(255 255 255 / 0.2)}.bg-white\/75{background-color:rgb(255 255 255 / 0.75)}.bg-white\/95{background-color:rgb(255 255 255 / 0.95)}.bg-amber-100\/80{background-color:rgb(254 243 199 / 0.8)}.bg-hanji-50\/60{background-color:rgb(253 251 247 / 0.6)}.bg-rose-100{--tw-bg-opacity:1;background-color:rgb(255 228 230 / var(--tw-bg-opacity, 1))}.bg-rose-50\/35{background-color:rgb(255 241 242 / 0.35)}.bg-gradient-to-br{background-image:linear-gradient(to bottom right, var(--tw-gradient-stops))}.bg-gradient-to-r{background-image:linear-gradient(to right, var(--tw-gradient-stops))}.from-rose-50\/80{--tw-gradient-from:rgb(255 241 242 / 0.8) var(--tw-gradient-from-position);--tw-gradient-to:rgb(255 241 242 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-rose-500{--tw-gradient-from:#f43f5e var(--tw-gradient-from-position);--tw-gradient-to:rgb(244 63 94 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-rose-500\/80{--tw-gradient-from:rgb(244 63 94 / 0.8) var(--tw-gradient-from-position);--tw-gradient-to:rgb(244 63 94 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-rose-600{--tw-gradient-from:#e11d48 var(--tw-gradient-from-position);--tw-gradient-to:rgb(225 29 72 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.via-amber-50\/40{--tw-gradient-to:rgb(255 251 235 / 0)  var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), rgb(255 251 235 / 0.4) var(--tw-gradient-via-position), var(--tw-gradient-to)}.to-amber-500{--tw-gradient-to:#f59e0b var(--tw-gradient-to-position)}.to-amber-500\/80{--tw-gradient-to:rgb(245 158 11 / 0.8) var(--tw-gradient-to-position)}.to-amber-600{--tw-gradient-to:#d97706 var(--tw-gradient-to-position)}.to-stone-50{--tw-gradient-to:#fafaf9 var(--tw-gradient-to-position)}.p-2\.5{padding:0.625rem}.p-3{padding:0.75rem}.p-3\.5{padding:0.875rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.p-\[1px\]{padding:1px}.px-1\.5{padding-left:0.375rem;padding-right:0.375rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.px-6{padding-left:1.5rem;padding-right:1.5rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-3{padding-top:0.75rem;padding-bottom:0.75rem}.py-3\.5{padding-top:0.875rem;padding-bottom:0.875rem}.py-4{padding-top:1rem;padding-bottom:1rem}.py-6{padding-top:1.5rem;padding-bottom:1.5rem}.pb-2{padding-bottom:0.5rem}.pb-2\.5{padding-bottom:0.625rem}.pb-4{padding-bottom:1rem}.pl-10{padding-left:2.5rem}.pl-2{padding-left:0.5rem}.pr-1{padding-right:0.25rem}.pr-3\.5{padding-right:0.875rem}.pr-4{padding-right:1rem}.pt-1{padding-top:0.25rem}.pt-2{padding-top:0.5rem}.pt-3{padding-top:0.75rem}.pt-5{padding-top:1.25rem}.pl-3{padding-left:0.75rem}.text-left{text-align:left}.text-center{text-align:center}.text-2xl{font-size:1.5rem;line-height:2rem}.text-3xl{font-size:1.875rem;line-height:2.25rem}.text-5xl{font-size:3rem;line-height:1}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xs{font-size:0.75rem;line-height:1rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-medium{font-weight:500}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.leading-none{line-height:1}.leading-relaxed{line-height:1.625}.leading-tight{line-height:1.25}.tracking-tight{letter-spacing:-0.025em}.tracking-wide{letter-spacing:0.025em}.tracking-wider{letter-spacing:0.05em}.text-amber-800{--tw-text-opacity:1;color:rgb(146 64 14 / var(--tw-text-opacity, 1))}.text-amber-900{--tw-text-opacity:1;color:rgb(120 53 15 / var(--tw-text-opacity, 1))}.text-emerald-600{--tw-text-opacity:1;color:rgb(5 150 105 / var(--tw-text-opacity, 1))}.text-emerald-700{--tw-text-opacity:1;color:rgb(4 120 87 / var(--tw-text-opacity, 1))}.text-emerald-800{--tw-text-opacity:1;color:rgb(6 95 70 / var(--tw-text-opacity, 1))}.text-emerald-900{--tw-text-opacity:1;color:rgb(6 78 59 / var(--tw-text-opacity, 1))}.text-rose-100{--tw-text-opacity:1;color:rgb(255 228 230 / var(--tw-text-opacity, 1))}.text-rose-600{--tw-text-opacity:1;color:rgb(225 29 72 / var(--tw-text-opacity, 1))}.text-rose-700{--tw-text-opacity:1;color:rgb(190 18 60 / var(--tw-text-opacity, 1))}.text-sky-800{--tw-text-opacity:1;color:rgb(7 89 133 / var(--tw-text-opacity, 1))}.text-stone-400{--tw-text-opacity:1;color:rgb(168 162 158 / var(--tw-text-opacity, 1))}.text-stone-500{--tw-text-opacity:1;color:rgb(120 113 108 / var(--tw-text-opacity, 1))}.text-stone-600{--tw-text-opacity:1;color:rgb(87 83 78 / var(--tw-text-opacity, 1))}.text-stone-700{--tw-text-opacity:1;color:rgb(68 64 60 / var(--tw-text-opacity, 1))}.text-stone-800{--tw-text-opacity:1;color:rgb(41 37 36 / var(--tw-text-opacity, 1))}.text-stone-900{--tw-text-opacity:1;color:rgb(28 25 23 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.text-white\/85{color:rgb(255 255 255 / 0.85)}.text-white\/90{color:rgb(255 255 255 / 0.9)}.antialiased{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-\[0_12px_30px_rgba\(15\2c 23\2c 42\2c 0\.45\)\]{--tw-shadow:0 12px 30px rgba(15,23,42,0.45);--tw-shadow-colored:0 12px 30px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-sm{--tw-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.outline-none{outline:2px solid transparent;outline-offset:2px}.drop-shadow-sm{--tw-drop-shadow:drop-shadow(0 1px 1px rgb(0 0 0 / 0.05));filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.backdrop-blur-md{--tw-backdrop-blur:blur(12px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.backdrop-blur-xl{--tw-backdrop-blur:blur(24px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color, background-color, border-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-shadow{transition-property:box-shadow;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.selection\:bg-rose-100 *::selection{--tw-bg-opacity:1;background-color:rgb(255 228 230 / var(--tw-bg-opacity, 1))}.selection\:text-rose-800 *::selection{--tw-text-opacity:1;color:rgb(159 18 57 / var(--tw-text-opacity, 1))}.selection\:bg-rose-100::selection{--tw-bg-opacity:1;background-color:rgb(255 228 230 / var(--tw-bg-opacity, 1))}.selection\:text-rose-800::selection{--tw-text-opacity:1;color:rgb(159 18 57 / var(--tw-text-opacity, 1))}.placeholder\:font-sans::placeholder{font-family:Inter, sans-serif}.placeholder\:font-normal::placeholder{font-weight:400}.placeholder\:text-stone-400::placeholder{--tw-text-opacity:1;color:rgb(168 162 158 / var(--tw-text-opacity, 1))}.hover\:bg-emerald-700:hover{--tw-bg-opacity:1;background-color:rgb(4 120 87 / var(--tw-bg-opacity, 1))}.hover\:bg-rose-100:hover{--tw-bg-opacity:1;background-color:rgb(255 228 230 / var(--tw-bg-opacity, 1))}.hover\:bg-rose-50:hover{--tw-bg-opacity:1;background-color:rgb(255 241 242 / var(--tw-bg-opacity, 1))}.hover\:bg-rose-500:hover{--tw-bg-opacity:1;background-color:rgb(244 63 94 / var(--tw-bg-opacity, 1))}.hover\:bg-rose-700:hover{--tw-bg-opacity:1;background-color:rgb(190 18 60 / var(--tw-bg-opacity, 1))}.hover\:bg-stone-100:hover{--tw-bg-opacity:1;background-color:rgb(245 245 244 / var(--tw-bg-opacity, 1))}.hover\:bg-stone-100\/80:hover{background-color:rgb(245 245 244 / 0.8)}.hover\:bg-stone-200:hover{--tw-bg-opacity:1;background-color:rgb(231 229 228 / var(--tw-bg-opacity, 1))}.hover\:bg-stone-50:hover{--tw-bg-opacity:1;background-color:rgb(250 250 249 / var(--tw-bg-opacity, 1))}.hover\:bg-stone-800:hover{--tw-bg-opacity:1;background-color:rgb(41 37 36 / var(--tw-bg-opacity, 1))}.hover\:bg-white\/25:hover{background-color:rgb(255 255 255 / 0.25)}.hover\:bg-amber-50:hover{--tw-bg-opacity:1;background-color:rgb(255 251 235 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-100:hover{--tw-bg-opacity:1;background-color:rgb(209 250 229 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-200:hover{--tw-bg-opacity:1;background-color:rgb(167 243 208 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-50:hover{--tw-bg-opacity:1;background-color:rgb(236 253 245 / var(--tw-bg-opacity, 1))}.hover\:bg-white:hover{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.hover\:from-rose-700:hover{--tw-gradient-from:#be123c var(--tw-gradient-from-position);--tw-gradient-to:rgb(190 18 60 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.hover\:to-amber-700:hover{--tw-gradient-to:#b45309 var(--tw-gradient-to-position)}.hover\:text-rose-700:hover{--tw-text-opacity:1;color:rgb(190 18 60 / var(--tw-text-opacity, 1))}.hover\:text-stone-800:hover{--tw-text-opacity:1;color:rgb(41 37 36 / var(--tw-text-opacity, 1))}.hover\:text-amber-700:hover{--tw-text-opacity:1;color:rgb(180 83 9 / var(--tw-text-opacity, 1))}.hover\:text-emerald-700:hover{--tw-text-opacity:1;color:rgb(4 120 87 / var(--tw-text-opacity, 1))}.hover\:text-rose-600:hover{--tw-text-opacity:1;color:rgb(225 29 72 / var(--tw-text-opacity, 1))}.focus\:border-rose-500:focus{--tw-border-opacity:1;border-color:rgb(244 63 94 / var(--tw-border-opacity, 1))}.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}.focus\:ring-2:focus{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000)}.focus\:ring-emerald-500:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(16 185 129 / var(--tw-ring-opacity, 1))}.focus\:ring-rose-500:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(244 63 94 / var(--tw-ring-opacity, 1))}.focus\:ring-rose-500\/20:focus{--tw-ring-color:rgb(244 63 94 / 0.2)}.active\:scale-\[0\.98\]:active{--tw-scale-x:0.98;--tw-scale-y:0.98;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.active\:cursor-grabbing:active{cursor:grabbing}.group:hover .group-hover\:shadow-\[0_14px_34px_rgba\(244\2c 63\2c 94\2c 0\.5\)\]{--tw-shadow:0 14px 34px rgba(244,63,94,0.5);--tw-shadow-colored:0 14px 34px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}@media (min-width: 640px){.sm\:col-span-2{grid-column:span 2 / span 2}.sm\:block{display:block}.sm\:h-16{height:4rem}.sm\:h-\[650px\]{height:650px}.sm\:w-auto{width:auto}.sm\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.sm\:grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr))}.sm\:flex-row{flex-direction:row}.sm\:flex-col{flex-direction:column}.sm\:items-start{align-items:flex-start}.sm\:items-end{align-items:flex-end}.sm\:items-center{align-items:center}.sm\:justify-between{justify-content:space-between}.sm\:p-3{padding:0.75rem}.sm\:p-5{padding:1.25rem}.sm\:p-6{padding:1.5rem}.sm\:px-0{padding-left:0px;padding-right:0px}.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem}.sm\:text-right{text-align:right}.sm\:text-3xl{font-size:1.875rem;line-height:2.25rem}.sm\:text-lg{font-size:1.125rem;line-height:1.75rem}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem}}@media (min-width: 768px){.md\:flex{display:flex}.md\:flex-row{flex-direction:row}.md\:items-center{align-items:center}}@media (min-width: 1024px){.lg\:sticky{position:sticky}.lg\:top-24{top:6rem}.lg\:col-span-5{grid-column:span 5 / span 5}.lg\:col-span-7{grid-column:span 7 / span 7}.lg\:hidden{display:none}.lg\:grid-cols-12{grid-template-columns:repeat(12, minmax(0, 1fr))}.lg\:gap-8{gap:2rem}.lg\:px-8{padding-left:2rem;padding-right:2rem}.lg\:py-8{padding-top:2rem;padding-bottom:2rem}}</style></head>
+<body class="min-h-screen antialiased selection:bg-rose-100 selection:text-rose-800">
+  <!-- Wadah notifikasi toast non-blocking pengganti alert() -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none" aria-live="polite"></div>
+
+  <!-- Header Utama Aplikasi -->
+  <header class="sticky top-0 z-30 bg-[#fdfbf7]/90 backdrop-blur-md border-b border-stone-200/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 sm:h-16 flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-rose-500 to-amber-500 text-white flex items-center justify-center shadow-sm shrink-0">
+          <span class="font-hangul font-extrabold text-lg leading-none">한</span>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-extrabold text-stone-900 truncate tracking-tight">
+              Tabungan Kata Korea
+            </h1>
+            <span id="pwaStatusBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 shrink-0" title="Status dukungan Progressive Web App &amp; mode offline">
+              <span id="pwaStatusDot" class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+              <span id="pwaStatusText">Manifest Siap (Sandbox)</span>
+            </span>
+          </div>
+          <p class="text-xs text-stone-500 truncate hidden sm:block">
+            Simpan kosakata Hangul &amp; latih ingatan lewat layar mengambang harian
+          </p>
+        </div>
+      </div>
+
+      <!-- Aksi PWA & Statistik Ringkas di Header -->
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- Tombol Instal PWA Langsung (muncul otomatis saat beforeinstallprompt aktif) -->
+        <button type="button" id="btnInstallPwa" class="hidden px-3 py-1.5 rounded-xl bg-gradient-to-r from-rose-600 to-amber-600 hover:from-rose-700 hover:to-amber-700 active:scale-[0.98] text-white text-xs font-bold shadow-xs transition items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+          </svg>
+          <span>Instal ke Ponsel</span>
+        </button>
+
+        <!-- Tombol Panduan Instal & Unduh Berkas PWA -->
+        <button type="button" id="btnOpenPwaModal" class="px-3 py-1.5 rounded-xl bg-white hover:bg-stone-100 active:scale-[0.98] text-stone-700 border border-stone-200 text-xs font-semibold transition flex items-center gap-1.5 shadow-2xs" title="Panduan instalasi di Android/iPhone &amp; unduh berkas PWA">
+          <svg class="w-3.5 h-3.5 text-rose-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+          </svg>
+          <span>PWA &amp; Unduh</span>
+        </button>
+
+        <div class="hidden md:flex items-center gap-2">
+          <div class="px-3 py-1.5 rounded-xl bg-stone-100 text-stone-700 text-xs font-medium flex items-center gap-1.5">
+            <span>Total:</span>
+            <span id="statTotalWords" class="font-bold text-stone-900">6</span>
+          </div>
+          <div class="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-medium flex items-center gap-1.5 border border-emerald-200/70">
+            <span>Hafal:</span>
+            <span id="statMasteredWords" class="font-bold text-emerald-800">1</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bar Beralih Tampilan Cepat Khusus Perangkat Mobile -->
+    <div class="lg:hidden border-t border-stone-200/70 bg-stone-50/90 px-4 py-2 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 text-xs">
+        <span class="px-2 py-0.5 rounded-lg bg-white border border-stone-200 font-semibold text-stone-700">
+          Total: <strong id="statTotalWordsMobile">6</strong>
+        </span>
+        <span class="px-2 py-0.5 rounded-lg bg-emerald-50 border border-emerald-200 font-semibold text-emerald-700">
+          Hafal: <strong id="statMasteredWordsMobile">1</strong>
+        </span>
+      </div>
+      <button type="button" id="btnToggleMobileFocusMode" class="px-3 py-1.5 rounded-xl bg-stone-900 text-white text-xs font-bold transition active:scale-[0.98]">
+        Mode Layar Ponsel
+      </button>
+    </div>
+  </header>
+
+  <!-- Konten Utama: Grid 2 Kolom di Desktop, Menumpuk Rapi di Mobile -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+      <!-- KOLOM KIRI (7/12): Pengaturan Kata Harian, Form Tambah/Edit Kata, & Daftar Tabungan -->
+      <section id="leftWorkspaceSection" class="lg:col-span-7 space-y-6">
+        <!-- KARTU 1: Pengaturan & Kontrol 'Kata Harian' -->
+        <div class="bg-white rounded-3xl border border-stone-200/90 shadow-xs p-5 sm:p-6">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-stone-100">
+            <div>
+              <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 text-xs font-semibold mb-1.5">
+                <span class="w-2 h-2 rounded-full bg-rose-600 animate-pulse"></span>
+                <span>Kata Harian Otomatis</span>
+              </div>
+              <h2 class="text-lg font-bold text-stone-900">Pengaturan &amp; Simulasi Hari</h2>
+              <p class="text-xs sm:text-sm text-stone-500">
+                Satu kata dipilih per hari secara konsisten. Uji pergantian hari atau prioritaskan kata yang belum hafal.
+              </p>
+            </div>
+            <div class="text-left sm:text-right bg-hanji-50 px-3.5 py-2 rounded-2xl border border-stone-200/80 shrink-0">
+              <div class="text-[11px] uppercase tracking-wider font-semibold text-stone-400">Tanggal Simulasi</div>
+              <div id="simDateLabel" class="text-xs sm:text-sm font-bold text-stone-800 mt-0.5">Kamis, 26 Nov 2026</div>
+              <div id="simDayOffsetBadge" class="text-[11px] font-medium text-rose-600">Hari ini (0)</div>
+            </div>
+          </div>
+
+          <!-- Kata Harian Aktif Saat Ini -->
+          <div id="dailyWordBanner" class="mt-4 p-4 rounded-2xl bg-gradient-to-r from-rose-50/80 via-amber-50/40 to-stone-50 border border-rose-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-xs font-semibold text-rose-700 uppercase tracking-wide">
+                  Kata Mengambang Hari Ini
+                </span>
+                <span id="dailyCategoryBadge" class="px-2 py-0.5 rounded-full bg-white text-stone-600 border border-stone-200 text-[10px] font-semibold">Sehari-hari</span>
+              </div>
+              <div class="flex items-baseline gap-2.5 mt-1 flex-wrap">
+                <span id="dailyHangulPreview" class="font-hangul text-2xl sm:text-3xl font-extrabold text-stone-900">화이팅</span>
+                <span id="dailyRomanizationPreview" class="text-sm font-semibold text-rose-600">[hwaiting]</span>
+                <span id="dailyMeaningPreview" class="text-sm text-stone-600">• Semangat! / Ayo kita bisa!</span>
+              </div>
+            </div>
+            <button type="button" id="btnSpeakDaily" class="px-4 py-2.5 rounded-xl bg-white hover:bg-rose-50 active:scale-[0.98] text-rose-700 border border-rose-200 text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2 shadow-2xs shrink-0" title="Dengarkan pelafalan bahasa Korea">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path>
+              </svg>
+              <span>Lafalkan</span>
+            </button>
+          </div>
+
+          <!-- Opsi Filter Sumber Kata Harian & Tombol Simulasi Hari -->
+          <div class="mt-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <label class="flex items-center gap-2.5 text-xs sm:text-sm text-stone-700 cursor-pointer select-none bg-stone-50 hover:bg-stone-100/80 px-3.5 py-2.5 rounded-xl border border-stone-200/70 transition">
+              <input type="checkbox" id="excludeMasteredDaily" class="w-4 h-4 rounded text-rose-600 border-stone-300 focus:ring-rose-500">
+              <span>Prioritaskan kata yang <strong>belum hafal</strong></span>
+            </label>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="btnPrevDay" class="px-3 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 active:scale-[0.98] text-stone-700 text-xs font-semibold transition">
+                ← Hari Lalu
+              </button>
+              <button type="button" id="btnResetDay" class="px-3 py-2.5 rounded-xl bg-white hover:bg-stone-50 active:scale-[0.98] text-stone-700 border border-stone-200 text-xs font-semibold transition" title="Kembali ke tanggal asli hari ini">
+                Hari Ini
+              </button>
+              <button type="button" id="btnNextDay" class="px-3.5 py-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 active:scale-[0.98] text-white text-xs font-semibold transition shadow-2xs">
+                Putar Hari Berikutnya →
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- KARTU 2: Form Tambah / Edit Kosakata Korea -->
+        <div class="bg-white rounded-3xl border border-stone-200/90 shadow-xs p-5 sm:p-6">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 id="formHeadingTitle" class="text-lg font-bold text-stone-900">Tambah Tabungan Kata</h2>
+              <p id="formSubheading" class="text-xs sm:text-sm text-stone-500">
+                Catat kosakata Korea baru lengkap dengan pelafalan, kategori, dan contoh kalimat.
+              </p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" id="btnCancelEdit" class="hidden text-xs font-semibold text-stone-600 hover:text-stone-800 bg-stone-100 hover:bg-stone-200 px-3 py-1.5 rounded-xl transition">
+                Batal Edit
+              </button>
+              <button type="button" id="btnFillSample" class="text-xs font-semibold text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 px-3 py-1.5 rounded-xl transition">
+                Isi Contoh Cepat
+              </button>
+            </div>
+          </div>
+
+          <form id="wordForm" class="space-y-4" novalidate="">
+            <input type="hidden" id="editingWordId" value="">
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="inputHangul" class="block text-xs font-semibold text-stone-700 mb-1.5">
+                  Kata / Frasa Hangul <span class="text-rose-600">*</span>
+                </label>
+                <input type="text" id="inputHangul" placeholder="Contoh: 설레다" required="" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 outline-none text-sm font-hangul font-bold text-stone-900 placeholder:font-sans placeholder:font-normal placeholder:text-stone-400 transition">
+              </div>
+
+              <div>
+                <label for="inputRomanization" class="block text-xs font-semibold text-stone-700 mb-1.5">
+                  Romanisasi / Pelafalan
+                </label>
+                <input type="text" id="inputRomanization" placeholder="Contoh: seolleda" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 outline-none text-sm text-stone-900 placeholder:text-stone-400 transition">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div class="sm:col-span-2">
+                <label for="inputMeaning" class="block text-xs font-semibold text-stone-700 mb-1.5">
+                  Arti Bahasa Indonesia <span class="text-rose-600">*</span>
+                </label>
+                <input type="text" id="inputMeaning" placeholder="Contoh: Berdebar-debar / Hati berbunga" required="" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 outline-none text-sm text-stone-900 placeholder:text-stone-400 transition">
+              </div>
+
+              <div>
+                <label for="inputCategory" class="block text-xs font-semibold text-stone-700 mb-1.5">
+                  Kategori / Tag
+                </label>
+                <input type="text" id="inputCategory" list="categorySuggestions" placeholder="Misal: Perasaan" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 outline-none text-sm text-stone-900 placeholder:text-stone-400 transition">
+                <datalist id="categorySuggestions">
+                  <option value="Sehari-hari"></option>
+                  <option value="Perasaan"></option>
+                  <option value="Sapaan"></option>
+                  <option value="Kata Kerja"></option>
+                  <option value="Kata Sifat"></option>
+                  <option value="K-Drama"></option>
+                </datalist>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="inputExampleKr" class="block text-xs font-semibold text-stone-700 mb-1.5">
+                  Contoh Kalimat (Hangul)
+                </label>
+                <input type="text" id="inputExampleKr" placeholder="Contoh: 여행 생각만 해도 설레요." class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 outline-none text-sm font-hangul text-stone-900 placeholder:font-sans placeholder:text-stone-400 transition">
+              </div>
+
+              <div>
+                <label for="inputExampleId" class="block text-xs font-semibold text-stone-700 mb-1.5">
+                  Terjemahan Contoh Kalimat
+                </label>
+                <input type="text" id="inputExampleId" placeholder="Contoh: Membayangkan liburan saja sudah bikin berdebar." class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 outline-none text-sm text-stone-900 placeholder:text-stone-400 transition">
+              </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+              <label class="inline-flex items-center gap-2 text-xs sm:text-sm text-stone-700 cursor-pointer select-none">
+                <input type="checkbox" id="inputMastered" class="w-4 h-4 rounded text-emerald-600 border-stone-300 focus:ring-emerald-500">
+                <span>Tandai sudah hafal</span>
+              </label>
+
+              <button type="submit" id="btnSubmitWordForm" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 active:scale-[0.98] text-white text-sm font-semibold shadow-xs transition flex items-center justify-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
+                </svg>
+                <span id="btnSubmitWordText">Simpan ke Tabungan</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- KARTU 3: Daftar Tabungan Kata Korea + Ekspor/Impor JSON -->
+        <div class="bg-white rounded-3xl border border-stone-200/90 shadow-xs p-5 sm:p-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 class="text-lg font-bold text-stone-900">Daftar Tabungan Kata</h2>
+              <p class="text-xs sm:text-sm text-stone-500">
+                Kelola kosakata tersimpan, cadangkan ke JSON, atau tandai hafalan.
+              </p>
+            </div>
+
+            <!-- Filter & Cadangan JSON -->
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="filterStatus" aria-label="Filter status hafalan" class="px-3 py-2 rounded-xl border border-stone-200 bg-stone-50 text-xs font-semibold text-stone-700 focus:outline-none focus:border-rose-500">
+                <option value="all">Semua Kata</option>
+                <option value="unmastered">Belum Hafal</option>
+                <option value="mastered">Sudah Hafal</option>
+              </select>
+
+              <button type="button" id="btnExportJson" class="px-3 py-2 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 text-xs font-semibold text-stone-700 transition flex items-center gap-1" title="Unduh cadangan tabungan kata dalam format JSON">
+                <span>Ekspor JSON</span>
+              </button>
+
+              <button type="button" id="btnTriggerImportJson" class="px-3 py-2 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 text-xs font-semibold text-stone-700 transition flex items-center gap-1" title="Pulihkan tabungan kata dari berkas JSON">
+                <span>Impor JSON</span>
+              </button>
+              <input type="file" id="inputImportJsonFile" accept="application/json,.json" class="hidden">
+
+              <button type="button" id="btnRestoreDefaults" class="px-3 py-2 rounded-xl border border-stone-200 hover:bg-stone-50 text-xs font-semibold text-stone-500 transition" title="Muat ulang contoh kata bawaan">
+                Reset
+              </button>
+            </div>
+          </div>
+
+          <div class="mb-4">
+            <div class="relative">
+              <svg class="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 10a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+              </svg>
+              <input type="text" id="searchInput" placeholder="Cari Hangul, pelafalan, kategori, atau arti bahasa Indonesia..." class="w-full pl-10 pr-4 py-2 rounded-xl border border-stone-200 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 outline-none text-xs sm:text-sm text-stone-800 placeholder:text-stone-400 transition">
+            </div>
+          </div>
+
+          <!-- Kontainer List Kata -->
+          <div id="wordListContainer" class="space-y-3 max-h-[540px] overflow-y-auto pr-1 custom-scroll">
+            <article class="p-4 rounded-2xl border border-stone-200/80 bg-hanji-50/60 hover:bg-white transition">
+              <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="font-hangul text-xl font-extrabold text-stone-900">행복</span>
+                    <span class="text-xs font-semibold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-lg">haengbok</span>
+                    <span class="text-[11px] font-semibold text-stone-600 bg-stone-100 px-2 py-0.5 rounded-lg">Perasaan</span>
+                    
+                    <span class="text-[11px] font-medium text-amber-800 bg-amber-100/80 px-2 py-0.5 rounded-full">Belum Hafal</span>
+                  </div>
+
+                  <p class="text-sm font-semibold text-stone-800 mt-1.5">Kebahagiaan</p>
+
+                  
+                    <div class="mt-2.5 pl-3 border-l-2 border-stone-200 text-xs space-y-0.5">
+                      <p class="font-hangul font-medium text-stone-700">작은 일에서도 행복을 느껴요.</p>
+                      <p class="text-stone-500">Saya merasakan kebahagiaan bahkan dari hal-hal kecil.</p>
+                    </div>
+                  
+                </div>
+
+                <!-- Tombol Aksi Item Kata -->
+                <div class="flex flex-wrap items-center gap-1.5 sm:flex-col sm:items-end shrink-0">
+                  <button type="button" data-action="speak" data-id="word-1" class="px-3 py-1.5 rounded-xl bg-white hover:bg-rose-50 text-rose-700 border border-stone-200 text-xs font-semibold transition flex items-center gap-1" title="Lafalkan kata Korea">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path>
+                    </svg>
+                    <span>Dengar</span>
+                  </button>
+
+                  <button type="button" data-action="toggle-mastered" data-id="word-1" class="px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-50 text-stone-700 hover:text-emerald-700 border border-stone-200 text-xs font-semibold transition">
+                    Tandai Hafal
+                  </button>
+
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" data-action="edit" data-id="word-1" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-amber-50 text-stone-600 hover:text-amber-700 border border-stone-200 text-xs font-semibold transition" title="Edit kata">
+                      Edit
+                    </button>
+                    <button type="button" data-action="delete" data-id="word-1" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-rose-50 text-stone-400 hover:text-rose-600 border border-stone-200 text-xs font-semibold transition" title="Hapus kata">
+                      Hapus
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </article>
+          
+            <article class="p-4 rounded-2xl border border-stone-200/80 bg-hanji-50/60 hover:bg-white transition">
+              <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="font-hangul text-xl font-extrabold text-stone-900">고맙다</span>
+                    <span class="text-xs font-semibold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-lg">gomapda</span>
+                    <span class="text-[11px] font-semibold text-stone-600 bg-stone-100 px-2 py-0.5 rounded-lg">Sapaan</span>
+                    
+                    <span class="text-[11px] font-medium text-amber-800 bg-amber-100/80 px-2 py-0.5 rounded-full">Belum Hafal</span>
+                  </div>
+
+                  <p class="text-sm font-semibold text-stone-800 mt-1.5">Berterima kasih</p>
+
+                  
+                    <div class="mt-2.5 pl-3 border-l-2 border-stone-200 text-xs space-y-0.5">
+                      <p class="font-hangul font-medium text-stone-700">항상 응원해 줘서 정말 고마워요.</p>
+                      <p class="text-stone-500">Terima kasih banyak karena selalu menyemangatiku.</p>
+                    </div>
+                  
+                </div>
+
+                <!-- Tombol Aksi Item Kata -->
+                <div class="flex flex-wrap items-center gap-1.5 sm:flex-col sm:items-end shrink-0">
+                  <button type="button" data-action="speak" data-id="word-2" class="px-3 py-1.5 rounded-xl bg-white hover:bg-rose-50 text-rose-700 border border-stone-200 text-xs font-semibold transition flex items-center gap-1" title="Lafalkan kata Korea">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path>
+                    </svg>
+                    <span>Dengar</span>
+                  </button>
+
+                  <button type="button" data-action="toggle-mastered" data-id="word-2" class="px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-50 text-stone-700 hover:text-emerald-700 border border-stone-200 text-xs font-semibold transition">
+                    Tandai Hafal
+                  </button>
+
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" data-action="edit" data-id="word-2" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-amber-50 text-stone-600 hover:text-amber-700 border border-stone-200 text-xs font-semibold transition" title="Edit kata">
+                      Edit
+                    </button>
+                    <button type="button" data-action="delete" data-id="word-2" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-rose-50 text-stone-400 hover:text-rose-600 border border-stone-200 text-xs font-semibold transition" title="Hapus kata">
+                      Hapus
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </article>
+          
+            <article class="p-4 rounded-2xl border border-rose-300 bg-rose-50/35 transition">
+              <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="font-hangul text-xl font-extrabold text-stone-900">화이팅</span>
+                    <span class="text-xs font-semibold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-lg">hwaiting</span>
+                    <span class="text-[11px] font-semibold text-stone-600 bg-stone-100 px-2 py-0.5 rounded-lg">Sehari-hari</span>
+                    <span class="text-[11px] font-bold text-rose-700 bg-rose-100 px-2 py-0.5 rounded-full">Kata Hari Ini</span>
+                    <span class="text-[11px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">✓ Hafal</span>
+                  </div>
+
+                  <p class="text-sm font-semibold text-stone-800 mt-1.5">Semangat! / Ayo kita bisa!</p>
+
+                  
+                    <div class="mt-2.5 pl-3 border-l-2 border-stone-200 text-xs space-y-0.5">
+                      <p class="font-hangul font-medium text-stone-700">오늘 하루도 끝까지 화이팅!</p>
+                      <p class="text-stone-500">Semangat sampai akhir untuk hari ini juga!</p>
+                    </div>
+                  
+                </div>
+
+                <!-- Tombol Aksi Item Kata -->
+                <div class="flex flex-wrap items-center gap-1.5 sm:flex-col sm:items-end shrink-0">
+                  <button type="button" data-action="speak" data-id="word-3" class="px-3 py-1.5 rounded-xl bg-white hover:bg-rose-50 text-rose-700 border border-stone-200 text-xs font-semibold transition flex items-center gap-1" title="Lafalkan kata Korea">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path>
+                    </svg>
+                    <span>Dengar</span>
+                  </button>
+
+                  <button type="button" data-action="toggle-mastered" data-id="word-3" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold transition">
+                    Batal Hafal
+                  </button>
+
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" data-action="edit" data-id="word-3" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-amber-50 text-stone-600 hover:text-amber-700 border border-stone-200 text-xs font-semibold transition" title="Edit kata">
+                      Edit
+                    </button>
+                    <button type="button" data-action="delete" data-id="word-3" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-rose-50 text-stone-400 hover:text-rose-600 border border-stone-200 text-xs font-semibold transition" title="Hapus kata">
+                      Hapus
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </article>
+          
+            <article class="p-4 rounded-2xl border border-stone-200/80 bg-hanji-50/60 hover:bg-white transition">
+              <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="font-hangul text-xl font-extrabold text-stone-900">설레다</span>
+                    <span class="text-xs font-semibold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-lg">seolleda</span>
+                    <span class="text-[11px] font-semibold text-stone-600 bg-stone-100 px-2 py-0.5 rounded-lg">Perasaan</span>
+                    
+                    <span class="text-[11px] font-medium text-amber-800 bg-amber-100/80 px-2 py-0.5 rounded-full">Belum Hafal</span>
+                  </div>
+
+                  <p class="text-sm font-semibold text-stone-800 mt-1.5">Berdebar-debar / Hati berbunga</p>
+
+                  
+                    <div class="mt-2.5 pl-3 border-l-2 border-stone-200 text-xs space-y-0.5">
+                      <p class="font-hangul font-medium text-stone-700">한국 여행 갈 생각에 마음이 설레요.</p>
+                      <p class="text-stone-500">Hatiku berdebar memikirkan pergi liburan ke Korea.</p>
+                    </div>
+                  
+                </div>
+
+                <!-- Tombol Aksi Item Kata -->
+                <div class="flex flex-wrap items-center gap-1.5 sm:flex-col sm:items-end shrink-0">
+                  <button type="button" data-action="speak" data-id="word-4" class="px-3 py-1.5 rounded-xl bg-white hover:bg-rose-50 text-rose-700 border border-stone-200 text-xs font-semibold transition flex items-center gap-1" title="Lafalkan kata Korea">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path>
+                    </svg>
+                    <span>Dengar</span>
+                  </button>
+
+                  <button type="button" data-action="toggle-mastered" data-id="word-4" class="px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-50 text-stone-700 hover:text-emerald-700 border border-stone-200 text-xs font-semibold transition">
+                    Tandai Hafal
+                  </button>
+
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" data-action="edit" data-id="word-4" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-amber-50 text-stone-600 hover:text-amber-700 border border-stone-200 text-xs font-semibold transition" title="Edit kata">
+                      Edit
+                    </button>
+                    <button type="button" data-action="delete" data-id="word-4" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-rose-50 text-stone-400 hover:text-rose-600 border border-stone-200 text-xs font-semibold transition" title="Hapus kata">
+                      Hapus
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </article>
+          
+            <article class="p-4 rounded-2xl border border-stone-200/80 bg-hanji-50/60 hover:bg-white transition">
+              <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="font-hangul text-xl font-extrabold text-stone-900">약속</span>
+                    <span class="text-xs font-semibold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-lg">yaksok</span>
+                    <span class="text-[11px] font-semibold text-stone-600 bg-stone-100 px-2 py-0.5 rounded-lg">Sehari-hari</span>
+                    
+                    <span class="text-[11px] font-medium text-amber-800 bg-amber-100/80 px-2 py-0.5 rounded-full">Belum Hafal</span>
+                  </div>
+
+                  <p class="text-sm font-semibold text-stone-800 mt-1.5">Janji / Rencana pertemuan</p>
+
+                  
+                    <div class="mt-2.5 pl-3 border-l-2 border-stone-200 text-xs space-y-0.5">
+                      <p class="font-hangul font-medium text-stone-700">내일 친구랑 저녁 약속이 있어요.</p>
+                      <p class="text-stone-500">Besok saya ada janji makan malam dengan teman.</p>
+                    </div>
+                  
+                </div>
+
+                <!-- Tombol Aksi Item Kata -->
+                <div class="flex flex-wrap items-center gap-1.5 sm:flex-col sm:items-end shrink-0">
+                  <button type="button" data-action="speak" data-id="word-5" class="px-3 py-1.5 rounded-xl bg-white hover:bg-rose-50 text-rose-700 border border-stone-200 text-xs font-semibold transition flex items-center gap-1" title="Lafalkan kata Korea">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path>
+                    </svg>
+                    <span>Dengar</span>
+                  </button>
+
+                  <button type="button" data-action="toggle-mastered" data-id="word-5" class="px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-50 text-stone-700 hover:text-emerald-700 border border-stone-200 text-xs font-semibold transition">
+                    Tandai Hafal
+                  </button>
+
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" data-action="edit" data-id="word-5" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-amber-50 text-stone-600 hover:text-amber-700 border border-stone-200 text-xs font-semibold transition" title="Edit kata">
+                      Edit
+                    </button>
+                    <button type="button" data-action="delete" data-id="word-5" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-rose-50 text-stone-400 hover:text-rose-600 border border-stone-200 text-xs font-semibold transition" title="Hapus kata">
+                      Hapus
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </article>
+          
+            <article class="p-4 rounded-2xl border border-stone-200/80 bg-hanji-50/60 hover:bg-white transition">
+              <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="font-hangul text-xl font-extrabold text-stone-900">천천히</span>
+                    <span class="text-xs font-semibold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-lg">cheoncheonhi</span>
+                    <span class="text-[11px] font-semibold text-stone-600 bg-stone-100 px-2 py-0.5 rounded-lg">Kata Keterangan</span>
+                    
+                    <span class="text-[11px] font-medium text-amber-800 bg-amber-100/80 px-2 py-0.5 rounded-full">Belum Hafal</span>
+                  </div>
+
+                  <p class="text-sm font-semibold text-stone-800 mt-1.5">Pelan-pelan / Perlahan</p>
+
+                  
+                    <div class="mt-2.5 pl-3 border-l-2 border-stone-200 text-xs space-y-0.5">
+                      <p class="font-hangul font-medium text-stone-700">조금 천천히 말씀해 주세요.</p>
+                      <p class="text-stone-500">Tolong bicaralah sedikit lebih pelan.</p>
+                    </div>
+                  
+                </div>
+
+                <!-- Tombol Aksi Item Kata -->
+                <div class="flex flex-wrap items-center gap-1.5 sm:flex-col sm:items-end shrink-0">
+                  <button type="button" data-action="speak" data-id="word-6" class="px-3 py-1.5 rounded-xl bg-white hover:bg-rose-50 text-rose-700 border border-stone-200 text-xs font-semibold transition flex items-center gap-1" title="Lafalkan kata Korea">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path>
+                    </svg>
+                    <span>Dengar</span>
+                  </button>
+
+                  <button type="button" data-action="toggle-mastered" data-id="word-6" class="px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-50 text-stone-700 hover:text-emerald-700 border border-stone-200 text-xs font-semibold transition">
+                    Tandai Hafal
+                  </button>
+
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" data-action="edit" data-id="word-6" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-amber-50 text-stone-600 hover:text-amber-700 border border-stone-200 text-xs font-semibold transition" title="Edit kata">
+                      Edit
+                    </button>
+                    <button type="button" data-action="delete" data-id="word-6" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-rose-50 text-stone-400 hover:text-rose-600 border border-stone-200 text-xs font-semibold transition" title="Hapus kata">
+                      Hapus
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- KOLOM KANAN (5/12): Simulasi Layar Ponsel Mengambang (Floating Overlay) -->
+      <aside id="rightPhoneAside" class="lg:col-span-5 lg:sticky lg:top-24">
+        <div class="bg-white rounded-3xl border border-stone-200/90 shadow-xs p-4 sm:p-5">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-stone-900">Simulasi Layar Ponsel</h2>
+              <p class="text-xs text-stone-500">
+                Geser bubble (menempel otomatis ke tepi layar), ketuk untuk detail.
+              </p>
+            </div>
+            <button type="button" id="btnToggleOverlayVisibility" class="px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-semibold transition shrink-0">Sembunyikan</button>
+          </div>
+
+          <!-- Frame Smartphone -->
+          <div class="mx-auto w-full max-w-[375px] rounded-[2.6rem] bg-stone-900 p-2.5 sm:p-3 shadow-2xl border-[3px] border-stone-800">
+            <!-- Layar Dalam Ponsel (Area Batas Drag Floating Overlay) -->
+            <div id="phoneScreen" class="relative w-full h-[620px] sm:h-[650px] rounded-[2.1rem] phone-wallpaper overflow-hidden select-none text-white flex flex-col justify-between">
+              <!-- Status Bar & Notch Ponsel -->
+              <div class="relative z-10 px-5 pt-3 pb-2 flex items-center justify-between text-[11px] font-semibold text-white/90">
+                <span id="phoneClock">12:32</span>
+                <div class="w-24 h-5 bg-stone-950/90 rounded-full flex items-center justify-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-stone-700"></span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-rose-400/80"></span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span>5G</span>
+                  <span class="inline-block w-5 h-2.5 rounded-[3px] border border-white/80 p-[1px]">
+                    <span class="block w-4/5 h-full bg-emerald-400 rounded-[1px]"></span>
+                  </span>
+                </div>
+              </div>
+
+              <!-- Widget Jam & Tanggal Wallpaper Ponsel -->
+              <div class="relative z-10 px-6 pt-5 text-center pointer-events-none">
+                <div id="wallpaperBigClock" class="text-5xl font-extrabold tracking-tight drop-shadow-sm">12:32</div>
+                <div id="wallpaperDateText" class="text-xs font-medium text-white/85 mt-1">Kamis, 26 November</div>
+
+                <!-- Ikon Aplikasi Mini Dekoratif di Layar Beranda HP -->
+                <div class="mt-8 grid grid-cols-4 gap-3 text-[10px] text-white/85">
+                  <div class="flex flex-col items-center gap-1">
+                    <div class="w-11 h-11 rounded-2xl bg-white/15 backdrop-blur-md border border-white/20 flex items-center justify-center text-base">
+                      💬
+                    </div>
+                    <span>Pesan</span>
+                  </div>
+                  <div class="flex flex-col items-center gap-1">
+                    <div class="w-11 h-11 rounded-2xl bg-white/15 backdrop-blur-md border border-white/20 flex items-center justify-center text-base">
+                      🎵
+                    </div>
+                    <span>Musik</span>
+                  </div>
+                  <div class="flex flex-col items-center gap-1">
+                    <div class="w-11 h-11 rounded-2xl bg-white/15 backdrop-blur-md border border-white/20 flex items-center justify-center text-base">
+                      📅
+                    </div>
+                    <span>Kalender</span>
+                  </div>
+                  <div class="flex flex-col items-center gap-1">
+                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-rose-500/80 to-amber-500/80 backdrop-blur-md border border-rose-200/50 flex items-center justify-center font-hangul font-bold text-sm shadow-sm">
+                      한글
+                    </div>
+                    <span>KataKorea</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Indikator Home Bar Bawah Ponsel -->
+              <div class="relative z-10 pb-2.5 pt-2 flex flex-col items-center gap-1.5 pointer-events-none">
+                <div class="px-3 py-1 rounded-full bg-black/35 backdrop-blur-xs text-[10px] text-white/85">
+                  Seret ke tepi kiri/kanan • Ketuk untuk buka
+                </div>
+                <div class="w-28 h-1 rounded-full bg-white/75"></div>
+              </div>
+
+              <!-- Pesan Saat Floating Overlay Disembunyikan -->
+              <div id="overlayHiddenNotice" class="hidden absolute inset-0 z-20 bg-stone-950/65 backdrop-blur-xs flex flex-col items-center justify-center p-6 text-center">
+                <p class="text-sm font-semibold text-white mb-3">
+                  Widget mengambang sedang disembunyikan
+                </p>
+                <button type="button" id="btnShowOverlayAgain" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold shadow-lg transition">
+                  Tampilkan Kembali Bubble
+                </button>
+              </div>
+
+              <!-- FLOATING BUBBLE (Mode Kecil / Minimized, mendukung Pointer Events & Edge Snap) -->
+              <div id="floatingBubble" role="button" tabindex="0" aria-label="Kata Korea Harian Mengambang. Seret untuk memindahkan ke tepi layar atau ketuk untuk membuka detail." style="left: 10px; top: 340px;" class="floating-idle absolute z-30 cursor-grab active:cursor-grabbing touch-none group">
+                <div class="relative flex items-center gap-2.5 pl-2 pr-3.5 py-2 rounded-full bg-white/95 text-stone-900 shadow-[0_12px_30px_rgba(15,23,42,0.45)] border-2 border-rose-400/85 backdrop-blur-md transition-shadow group-hover:shadow-[0_14px_34px_rgba(244,63,94,0.5)]">
+                  <span class="w-9 h-9 rounded-full bg-gradient-to-br from-rose-500 to-amber-500 text-white font-hangul font-extrabold text-sm flex items-center justify-center shrink-0 shadow-xs">
+                    한
+                  </span>
+                  <div class="max-w-[132px] leading-tight">
+                    <div id="bubbleHangul" class="font-hangul font-extrabold text-sm text-stone-900 truncate">화이팅</div>
+                    <div id="bubbleMeaning" class="text-[11px] font-semibold text-rose-600 truncate">Semangat! / Ayo kita bisa!</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- KARTU DETAIL FLOATING OVERLAY (Mode Diperluas / Expanded) -->
+              <div id="floatingCardModal" class="hidden absolute inset-x-3.5 top-14 bottom-12 z-40 rounded-3xl bg-white/95 backdrop-blur-xl text-stone-900 shadow-2xl border border-white/80 flex flex-col overflow-hidden">
+                <!-- Header Kartu Detail -->
+                <div class="px-4 py-3 bg-gradient-to-r from-rose-600 to-amber-600 text-white flex items-center justify-between shrink-0">
+                  <div class="flex items-center gap-2">
+                    <span class="px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-bold uppercase tracking-wider">
+                      Kata Harian
+                    </span>
+                    <span id="cardMasteredBadge" class="text-[11px] font-medium text-rose-100">• Sudah Hafal</span>
+                  </div>
+                  <button type="button" id="btnMinimizeCard" class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-semibold transition flex items-center gap-1" title="Perkecil kembali ke bubble mengambang">
+                    <span>Perkecil ke Bubble</span>
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"></path>
+                    </svg>
+                  </button>
+                </div>
+
+                <!-- Isi Detail Kata -->
+                <div class="p-4 flex-1 overflow-y-auto custom-scroll space-y-4">
+                  <div class="text-center pt-1 pb-2 border-b border-stone-100">
+                    <div id="cardCategoryTag" class="inline-block px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200/80 text-[10px] font-bold mb-1.5">Sehari-hari</div>
+                    <div id="cardHangul" class="font-hangul text-3xl font-extrabold text-stone-900">화이팅</div>
+                    <div id="cardRomanization" class="text-sm font-semibold text-rose-600 mt-1">hwaiting</div>
+                    <div id="cardMeaning" class="text-base font-bold text-stone-800 mt-1.5">Semangat! / Ayo kita bisa!</div>
+
+                    <button type="button" id="btnCardSpeak" class="mt-3 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-rose-50 hover:bg-rose-100 active:scale-[0.98] text-rose-700 text-xs font-bold transition">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path>
+                      </svg>
+                      <span>Dengarkan Pelafalan (ko-KR)</span>
+                    </button>
+                  </div>
+
+                  <!-- Contoh Kalimat -->
+                  <div class="p-3 rounded-2xl bg-hanji-50 border border-stone-200/80">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-stone-400 mb-1">
+                      Contoh Kalimat
+                    </div>
+                    <p id="cardExampleKr" class="font-hangul text-sm font-bold text-stone-800">오늘 하루도 끝까지 화이팅!</p>
+                    <p id="cardExampleId" class="text-xs text-stone-600 mt-1">Semangat sampai akhir untuk hari ini juga!</p>
+                  </div>
+                </div>
+
+                <!-- Footer Aksi Cepat di Dalam Kartu Overlay -->
+                <div class="p-3.5 bg-stone-50 border-t border-stone-200/80 flex items-center justify-between gap-2 shrink-0">
+                  <button type="button" id="btnCardToggleMastered" class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-xs font-bold transition flex items-center justify-center gap-1.5">
+                    <span id="btnCardMasteredText">✓ Sudah Hafal</span>
+                  </button>
+                  <button type="button" id="btnCardNextDay" class="py-2.5 px-3.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold transition" title="Uji kata hari berikutnya">
+                    Hari Depan →
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- MODAL PANDUAN INSTALASI PWA (ANDROID, IPHONE) & UNDUH BERKAS HOSTING -->
+  <div id="pwaHelpModal" class="fixed inset-0 z-50 bg-stone-950/60 backdrop-blur-xs p-4 flex items-center justify-center overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="pwaModalTitle">
+    <div class="bg-white rounded-3xl border border-stone-200 shadow-2xl max-w-2xl w-full overflow-hidden my-auto">
+      <div class="px-6 py-4 bg-gradient-to-r from-rose-600 to-amber-600 text-white flex items-center justify-between">
+        <div>
+          <h3 id="pwaModalTitle" class="text-base sm:text-lg font-extrabold">
+            Instal Aplikasi ke Ponsel (PWA) &amp; Unduh Berkas
+          </h3>
+          <p class="text-xs text-rose-100">
+            Pasang Tabungan Kata Korea di layar utama ponsel agar bisa dibuka secara offline
+          </p>
+        </div>
+        <button type="button" id="btnClosePwaModal" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center font-bold transition" aria-label="Tutup modal">
+          ✕
+        </button>
+      </div>
+
+      <div class="p-5 sm:p-6 space-y-5 max-h-[80vh] overflow-y-auto custom-scroll text-sm text-stone-700">
+        <!-- Status Teknis Protokol & Service Worker -->
+        <div id="pwaProtocolInfoBox" class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900 leading-relaxed"><strong>Info Pratinjau:</strong> Web App Manifest aktif, namun sandbox iFrame membatasi pendaftaran Service Worker lintas-origin. Unduh 3 berkas PWA di bawah untuk hosting mandiri di GitHub Pages / Netlify / Vercel.</div>
+
+        <!-- Tombol Instalasi Langsung jika Tersedia -->
+        <div id="modalDirectInstallBox" class="hidden p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="font-bold text-emerald-900 text-sm">Browser Mendukung Instalasi Langsung!</div>
+            <p class="text-xs text-emerald-700 mt-0.5">Klik tombol di samping untuk memasang aplikasi langsung ke perangkatmu.</p>
+          </div>
+          <button type="button" id="btnModalTriggerInstall" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition shrink-0">
+            Instal Sekarang
+          </button>
+        </div>
+
+        <!-- Panduan Langkah Demi Langkah Android & iOS -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="p-4 rounded-2xl bg-stone-50 border border-stone-200/80">
+            <div class="font-bold text-stone-900 mb-2 flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-xs font-extrabold">Android</span>
+              <span>Google Chrome / Edge</span>
+            </div>
+            <ol class="list-decimal list-inside space-y-1.5 text-xs text-stone-600 leading-relaxed">
+              <li>Buka URL aplikasi ini di <strong>Chrome Android</strong>.</li>
+              <li>Ketuk ikon menu <strong>titik tiga (⋮)</strong> di pojok kanan atas.</li>
+              <li>Pilih <strong>Instal aplikasi</strong> atau <strong>Tambahkan ke Layar Utama</strong>.</li>
+              <li>Konfirmasi pemasangan—ikon <strong>KataKorea</strong> akan muncul seperti aplikasi asli.</li>
+            </ol>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-stone-50 border border-stone-200/80">
+            <div class="font-bold text-stone-900 mb-2 flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-md bg-sky-100 text-sky-800 text-xs font-extrabold">iPhone / iPad</span>
+              <span>Apple Safari</span>
+            </div>
+            <ol class="list-decimal list-inside space-y-1.5 text-xs text-stone-600 leading-relaxed">
+              <li>Buka URL aplikasi ini di browser <strong>Safari</strong>.</li>
+              <li>Ketuk tombol <strong>Bagikan (Share)</strong> di bilah bawah layar.</li>
+              <li>Gulir ke bawah dan pilih <strong>Tambah ke Layar Utama</strong> (<em>Add to Home Screen</em>).</li>
+              <li>Ketuk <strong>Tambah</strong> di pojok kanan atas untuk menyimpan.</li>
+            </ol>
+          </div>
+        </div>
+
+        <!-- Bagian Unduh Berkas Terpisah untuk Self-Hosting (GitHub Pages / Netlify / Vercel) -->
+        <div class="p-4 rounded-2xl bg-hanji-50 border border-stone-200">
+          <h4 class="font-bold text-stone-900 text-sm">Unduh Berkas Mandiri untuk Hosting (HTTPS)</h4>
+          <p class="text-xs text-stone-600 mt-1 leading-relaxed">
+            Browser ponsel mewajibkan protokol <code class="px-1.5 py-0.5 bg-white border border-stone-200 rounded text-rose-700 font-semibold">https://</code> atau <code class="px-1.5 py-0.5 bg-white border border-stone-200 rounded text-rose-700 font-semibold">localhost</code> agar Service Worker &amp; instalasi PWA aktif penuh. Unduh ketiga berkas di bawah ini lalu unggah ke <strong>GitHub Pages</strong>, <strong>Netlify</strong>, atau <strong>Vercel</strong>:
+          </p>
+
+          <div class="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <button type="button" id="btnDownloadIndexHtml" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-rose-50 text-stone-800 hover:text-rose-700 border border-stone-300 text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-2xs">
+              <span>⬇ index.html</span>
+            </button>
+            <button type="button" id="btnDownloadManifestJson" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-rose-50 text-stone-800 hover:text-rose-700 border border-stone-300 text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-2xs">
+              <span>⬇ manifest.json</span>
+            </button>
+            <button type="button" id="btnDownloadSwJs" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-rose-50 text-stone-800 hover:text-rose-700 border border-stone-300 text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-2xs">
+              <span>⬇ sw.js</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-6 py-3.5 bg-stone-50 border-t border-stone-200 flex justify-end">
+        <button type="button" id="btnFooterClosePwaModal" class="px-4 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold transition">
+          Mengerti
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * TABUNGAN KATA KOREA — PROGRESSIVE WEB APP (PWA) & FLOATING OVERLAY
+     * ============================================================================
+     */
+
+    const STORAGE_KEYS = {
+      WORDS: 'tabungan_kata_korea_words_v2',
+      DAY_OFFSET: 'tabungan_kata_korea_day_offset_v2',
+      EXCLUDE_MASTERED: 'tabungan_kata_korea_exclude_mastered_v2',
+      BUBBLE_POS: 'tabungan_kata_korea_bubble_pos_v2',
+      BUBBLE_VISIBLE: 'tabungan_kata_korea_bubble_visible_v2',
+    };
+
+    // Contoh kosakata Korea awal (행복, 고맙다, 화이팅, 설레다, 약속, 천천히)
+    const INITIAL_WORDS = [
+      {
+        id: 'word-1',
+        hangul: '행복',
+        romanization: 'haengbok',
+        meaning: 'Kebahagiaan',
+        category: 'Perasaan',
+        exampleKr: '작은 일에서도 행복을 느껴요.',
+        exampleId: 'Saya merasakan kebahagiaan bahkan dari hal-hal kecil.',
+        mastered: false,
+        createdAt: 1732500001000,
+      },
+      {
+        id: 'word-2',
+        hangul: '고맙다',
+        romanization: 'gomapda',
+        meaning: 'Berterima kasih',
+        category: 'Sapaan',
+        exampleKr: '항상 응원해 줘서 정말 고마워요.',
+        exampleId: 'Terima kasih banyak karena selalu menyemangatiku.',
+        mastered: false,
+        createdAt: 1732500002000,
+      },
+      {
+        id: 'word-3',
+        hangul: '화이팅',
+        romanization: 'hwaiting',
+        meaning: 'Semangat! / Ayo kita bisa!',
+        category: 'Sehari-hari',
+        exampleKr: '오늘 하루도 끝까지 화이팅!',
+        exampleId: 'Semangat sampai akhir untuk hari ini juga!',
+        mastered: true,
+        createdAt: 1732500003000,
+      },
+      {
+        id: 'word-4',
+        hangul: '설레다',
+        romanization: 'seolleda',
+        meaning: 'Berdebar-debar / Hati berbunga',
+        category: 'Perasaan',
+        exampleKr: '한국 여행 갈 생각에 마음이 설레요.',
+        exampleId: 'Hatiku berdebar memikirkan pergi liburan ke Korea.',
+        mastered: false,
+        createdAt: 1732500004000,
+      },
+      {
+        id: 'word-5',
+        hangul: '약속',
+        romanization: 'yaksok',
+        meaning: 'Janji / Rencana pertemuan',
+        category: 'Sehari-hari',
+        exampleKr: '내일 친구랑 저녁 약속이 있어요.',
+        exampleId: 'Besok saya ada janji makan malam dengan teman.',
+        mastered: false,
+        createdAt: 1732500005000,
+      },
+      {
+        id: 'word-6',
+        hangul: '천천히',
+        romanization: 'cheoncheonhi',
+        meaning: 'Pelan-pelan / Perlahan',
+        category: 'Kata Keterangan',
+        exampleKr: '조금 천천히 말씀해 주세요.',
+        exampleId: 'Tolong bicaralah sedikit lebih pelan.',
+        mastered: false,
+        createdAt: 1732500006000,
+      },
+    ];
+
+    // State aplikasi terpusat
+    const state = {
+      words: [],
+      dayOffset: 0,
+      excludeMasteredDaily: false,
+      bubblePos: { left: 10, top: 340 },
+      bubbleVisible: true,
+      isCardExpanded: false,
+      searchQuery: '',
+      filterStatus: 'all',
+      deferredInstallPrompt: null,
+      mobilePhoneFocusMode: false,
+    };
+
+    const dom = {};
+
+    function cacheDomElements() {
+      const ids = [
+        'toastContainer',
+        'dynamicManifestLink',
+        'pwaStatusBadge',
+        'pwaStatusDot',
+        'pwaStatusText',
+        'btnInstallPwa',
+        'btnOpenPwaModal',
+        'statTotalWords',
+        'statMasteredWords',
+        'statTotalWordsMobile',
+        'statMasteredWordsMobile',
+        'btnToggleMobileFocusMode',
+        'simDateLabel',
+        'simDayOffsetBadge',
+        'dailyCategoryBadge',
+        'dailyHangulPreview',
+        'dailyRomanizationPreview',
+        'dailyMeaningPreview',
+        'btnSpeakDaily',
+        'excludeMasteredDaily',
+        'btnPrevDay',
+        'btnNextDay',
+        'btnResetDay',
+        'formHeadingTitle',
+        'formSubheading',
+        'btnCancelEdit',
+        'btnFillSample',
+        'wordForm',
+        'editingWordId',
+        'inputHangul',
+        'inputRomanization',
+        'inputMeaning',
+        'inputCategory',
+        'inputExampleKr',
+        'inputExampleId',
+        'inputMastered',
+        'btnSubmitWordText',
+        'filterStatus',
+        'btnExportJson',
+        'btnTriggerImportJson',
+        'inputImportJsonFile',
+        'btnRestoreDefaults',
+        'searchInput',
+        'wordListContainer',
+        'btnToggleOverlayVisibility',
+        'phoneScreen',
+        'phoneClock',
+        'wallpaperBigClock',
+        'wallpaperDateText',
+        'overlayHiddenNotice',
+        'btnShowOverlayAgain',
+        'floatingBubble',
+        'bubbleHangul',
+        'bubbleMeaning',
+        'floatingCardModal',
+        'cardMasteredBadge',
+        'btnMinimizeCard',
+        'cardCategoryTag',
+        'cardHangul',
+        'cardRomanization',
+        'cardMeaning',
+        'btnCardSpeak',
+        'cardExampleKr',
+        'cardExampleId',
+        'btnCardToggleMastered',
+        'btnCardMasteredText',
+        'btnCardNextDay',
+        'pwaHelpModal',
+        'btnClosePwaModal',
+        'btnFooterClosePwaModal',
+        'pwaProtocolInfoBox',
+        'modalDirectInstallBox',
+        'btnModalTriggerInstall',
+        'btnDownloadIndexHtml',
+        'btnDownloadManifestJson',
+        'btnDownloadSwJs',
+      ];
+      ids.forEach((id) => {
+        dom[id] = document.getElementById(id);
+      });
+    }
+
+    /**
+     * ============================================================================
+     * BAGIAN PWA: WEB APP MANIFEST DINAMIS, SERVICE WORKER, & INSTALL PROMPT
+     * ============================================================================
+     */
+
+    function buildSvgIconDataUri(size) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f43f5e"/><stop offset="100%" stop-color="#f59e0b"/></linearGradient></defs><rect width="${size}" height="${size}" rx="${Math.round(
+        size * 0.22
+      )}" fill="url(#g)"/><text x="50%" y="63%" font-family="sans-serif" font-weight="800" font-size="${Math.round(
+        size * 0.48
+      )}" fill="white" text-anchor="middle">한</text></svg>`;
+      return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    }
+
+    function generateManifestObject(forStandaloneExport = false) {
+      return {
+        name: 'Tabungan Kata Korea',
+        short_name: 'KataKorea',
+        description:
+          'Aplikasi tabungan kosakata Korea harian dengan simulasi layar mengambang dan dukungan mode offline.',
+        start_url: forStandaloneExport ? './index.html' : window.location.href,
+        scope: forStandaloneExport ? './' : './',
+        display: 'standalone',
+        orientation: 'portrait',
+        background_color: '#fdfbf7',
+        theme_color: '#e11d48',
+        lang: 'id-ID',
+        categories: ['education', 'productivity'],
+        icons: [
+          {
+            src: buildSvgIconDataUri(192),
+            sizes: '192x192',
+            type: 'image/svg+xml',
+            purpose: 'any maskable',
+          },
+          {
+            src: buildSvgIconDataUri(512),
+            sizes: '512x512',
+            type: 'image/svg+xml',
+            purpose: 'any maskable',
+          },
+        ],
+      };
+    }
+
+    function generateServiceWorkerSource() {
+      return `/* Service Worker — Tabungan Kata Korea (Offline Cache-First + Network Fallback) */
+const CACHE_NAME = 'tabungan-kata-korea-pwa-v1';
+const CORE_ASSETS = [
+  './',
+  './index.html',
+  './manifest.json'
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => {
+      return cache.addAll(CORE_ASSETS).catch(() => Promise.resolve());
+    })
+  );
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(
+        keys
+          .filter((key) => key !== CACHE_NAME)
+          .map((oldKey) => caches.delete(oldKey))
+      )
+    )
+  );
+  self.clients.claim();
+});
+
+self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return;
+
+  event.respondWith(
+    caches.match(event.request).then((cachedResponse) => {
+      if (cachedResponse) {
+        // Perbarui cache di latar belakang (stale-while-revalidate)
+        fetch(event.request)
+          .then((networkResponse) => {
+            if (networkResponse && networkResponse.status === 200) {
+              caches.open(CACHE_NAME).then((cache) => {
+                cache.put(event.request, networkResponse.clone());
+              });
+            }
+          })
+          .catch(() => {});
+        return cachedResponse;
+      }
+
+      return fetch(event.request)
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200) {
+            const copy = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          }
+          return networkResponse;
+        })
+        .catch(() => caches.match('./index.html'));
+    })
+  );
+});
+`;
+    }
+
+    function setPwaStatusUI(statusType, labelText, detailHtml) {
+      if (dom.pwaStatusText) dom.pwaStatusText.textContent = labelText;
+
+      if (dom.pwaStatusBadge && dom.pwaStatusDot) {
+        if (statusType === 'ready') {
+          dom.pwaStatusBadge.className =
+            'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0';
+          dom.pwaStatusDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500';
+        } else if (statusType === 'warning') {
+          dom.pwaStatusBadge.className =
+            'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 shrink-0';
+          dom.pwaStatusDot.className = 'w-1.5 h-1.5 rounded-full bg-amber-500';
+        } else {
+          dom.pwaStatusBadge.className =
+            'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-stone-100 text-stone-600 border border-stone-200 shrink-0';
+          dom.pwaStatusDot.className = 'w-1.5 h-1.5 rounded-full bg-stone-400';
+        }
+      }
+
+      if (dom.pwaProtocolInfoBox && detailHtml) {
+        dom.pwaProtocolInfoBox.innerHTML = detailHtml;
+      }
+    }
+
+    async function initPwaFeatures() {
+      // 1. Suntikkan Web App Manifest dinamis menggunakan Blob URL
+      try {
+        const manifestJson = JSON.stringify(generateManifestObject(false), null, 2);
+        const manifestBlob = new Blob([manifestJson], { type: 'application/manifest+json' });
+        const manifestUrl = URL.createObjectURL(manifestBlob);
+        if (dom.dynamicManifestLink) {
+          dom.dynamicManifestLink.setAttribute('href', manifestUrl);
+        }
+      } catch (err) {
+        console.warn('Gagal menyuntikkan manifest dinamis:', err);
+      }
+
+      // 2. Tangkap event beforeinstallprompt dari browser (Chrome / Edge Android & Desktop)
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        state.deferredInstallPrompt = e;
+        if (dom.btnInstallPwa) {
+          dom.btnInstallPwa.classList.remove('hidden');
+          dom.btnInstallPwa.classList.add('inline-flex');
+        }
+        if (dom.modalDirectInstallBox) {
+          dom.modalDirectInstallBox.classList.remove('hidden');
+        }
+      });
+
+      window.addEventListener('appinstalled', () => {
+        state.deferredInstallPrompt = null;
+        if (dom.btnInstallPwa) {
+          dom.btnInstallPwa.classList.add('hidden');
+          dom.btnInstallPwa.classList.remove('inline-flex');
+        }
+        if (dom.modalDirectInstallBox) {
+          dom.modalDirectInstallBox.classList.add('hidden');
+        }
+        showToast('Tabungan Kata Korea berhasil diinstal sebagai aplikasi!', 'success');
+      });
+
+      // 3. Periksa protokol halaman & daftarkan Service Worker dengan fallback aman
+      const protocol = window.location.protocol;
+      const isSecureContext =
+        window.isSecureContext ||
+        protocol === 'https:' ||
+        window.location.hostname === 'localhost' ||
+        window.location.hostname === '127.0.0.1';
+
+      if (protocol === 'file:') {
+        setPwaStatusUI(
+          'warning',
+          'Mode Lokal (file://)',
+          '<strong>Catatan Lingkungan:</strong> Kamu membuka berkas langsung dari penyimpanan lokal (<code>file://</code>). Data tabungan kata tetap tersimpan otomatis di perangkat, namun browser membatasi pendaftaran Service Worker pada <code>file://</code>. Unggah ke hosting <strong>HTTPS</strong> atau gunakan <strong>localhost</strong> untuk mengaktifkan instalasi PWA penuh.'
+        );
+        return;
+      }
+
+      if (!('serviceWorker' in navigator) || !isSecureContext) {
+        setPwaStatusUI(
+          'neutral',
+          'PWA Terbatas',
+          'Browser atau lingkungan pratinjau ini membatasi pendaftaran Service Worker. Gunakan tombol unduh berkas di bawah untuk hosting mandiri.'
+        );
+        return;
+      }
+
+      // Coba daftarkan ./sw.js lebih dulu (jika di-host dengan berkas terpisah), lalu fallback ke Blob URL
+      try {
+        await navigator.serviceWorker.register('./sw.js');
+        setPwaStatusUI(
+          'ready',
+          'Siap Offline / PWA Aktif',
+          '<strong>PWA Aktif:</strong> Service Worker terdaftar dan halaman siap diakses secara offline. Kamu bisa memasang aplikasi ini ke layar utama ponsel.'
+        );
+      } catch (_externalSwErr) {
+        try {
+          const swBlob = new Blob([generateServiceWorkerSource()], {
+            type: 'application/javascript',
+          });
+          const swBlobUrl = URL.createObjectURL(swBlob);
+          await navigator.serviceWorker.register(swBlobUrl);
+          setPwaStatusUI(
+            'ready',
+            'Siap Offline / PWA Aktif',
+            '<strong>PWA Aktif:</strong> Manifest dinamis &amp; Service Worker berhasil dimuat. Gunakan menu browser atau tombol instalasi untuk menambahkan ke layar utama.'
+          );
+        } catch (_blobSwErr) {
+          setPwaStatusUI(
+            'warning',
+            'Manifest Siap (Sandbox)',
+            '<strong>Info Pratinjau:</strong> Web App Manifest aktif, namun sandbox iFrame membatasi pendaftaran Service Worker lintas-origin. Unduh 3 berkas PWA di bawah untuk hosting mandiri di GitHub Pages / Netlify / Vercel.'
+          );
+        }
+      }
+    }
+
+    async function triggerDirectPwaInstall() {
+      if (!state.deferredInstallPrompt) {
+        openPwaModal();
+        return;
+      }
+      try {
+        state.deferredInstallPrompt.prompt();
+        const choiceResult = await state.deferredInstallPrompt.userChoice;
+        if (choiceResult && choiceResult.outcome === 'accepted') {
+          showToast('Memasang aplikasi ke layar utama...', 'success');
+        }
+        state.deferredInstallPrompt = null;
+        if (dom.btnInstallPwa) {
+          dom.btnInstallPwa.classList.add('hidden');
+          dom.btnInstallPwa.classList.remove('inline-flex');
+        }
+      } catch (err) {
+        console.error('Gagal memicu prompt instalasi PWA:', err);
+        openPwaModal();
+      }
+    }
+
+    function downloadTextFile(filename, content, mimeType) {
+      try {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast(`Berkas "${filename}" berhasil diunduh.`, 'success');
+      } catch (err) {
+        console.error('Gagal mengunduh berkas:', err);
+        showToast(`Gagal mengunduh "${filename}".`, 'error');
+      }
+    }
+
+    function openPwaModal() {
+      dom.pwaHelpModal?.classList.remove('hidden');
+    }
+
+    function closePwaModal() {
+      dom.pwaHelpModal?.classList.add('hidden');
+    }
+
+    /**
+     * ============================================================================
+     * FUNGSI UTILITAS, PENYIMPANAN LOKAL, & LOGIKA TABUNGAN KATA
+     * ============================================================================
+     */
+
+    function showToast(message, type = 'info') {
+      try {
+        if (!dom.toastContainer) return;
+        const toast = document.createElement('div');
+        const styles = {
+          success: 'bg-emerald-900 text-emerald-50 border-emerald-700',
+          error: 'bg-rose-900 text-rose-50 border-rose-700',
+          info: 'bg-stone-900 text-stone-50 border-stone-700',
+        };
+        toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border text-xs sm:text-sm font-medium shadow-xl transition-all duration-300 opacity-0 translate-y-2 ${
+          styles[type] || styles.info
+        }`;
+        toast.textContent = message;
+        dom.toastContainer.appendChild(toast);
+
+        requestAnimationFrame(() => {
+          toast.classList.remove('opacity-0', 'translate-y-2');
+        });
+
+        setTimeout(() => {
+          toast.classList.add('opacity-0', 'translate-y-2');
+          setTimeout(() => toast.remove(), 300);
+        }, 2800);
+      } catch (err) {
+        console.error('Gagal menampilkan toast:', err);
+      }
+    }
+
+    function loadStateFromStorage() {
+      try {
+        const rawWords = localStorage.getItem(STORAGE_KEYS.WORDS);
+        if (rawWords) {
+          const parsedWords = JSON.parse(rawWords);
+          if (Array.isArray(parsedWords) && parsedWords.length > 0) {
+            state.words = parsedWords;
+          } else {
+            state.words = [...INITIAL_WORDS];
+          }
+        } else {
+          state.words = [...INITIAL_WORDS];
+          localStorage.setItem(STORAGE_KEYS.WORDS, JSON.stringify(state.words));
+        }
+
+        const rawOffset = localStorage.getItem(STORAGE_KEYS.DAY_OFFSET);
+        if (rawOffset !== null && !Number.isNaN(Number(rawOffset))) {
+          state.dayOffset = parseInt(rawOffset, 10);
+        }
+
+        const rawExclude = localStorage.getItem(STORAGE_KEYS.EXCLUDE_MASTERED);
+        if (rawExclude !== null) {
+          state.excludeMasteredDaily = rawExclude === 'true';
+        }
+
+        const rawPos = localStorage.getItem(STORAGE_KEYS.BUBBLE_POS);
+        if (rawPos) {
+          const parsedPos = JSON.parse(rawPos);
+          if (typeof parsedPos.left === 'number' && typeof parsedPos.top === 'number') {
+            state.bubblePos = parsedPos;
+          }
+        }
+
+        const rawVisible = localStorage.getItem(STORAGE_KEYS.BUBBLE_VISIBLE);
+        if (rawVisible !== null) {
+          state.bubbleVisible = rawVisible === 'true';
+        }
+      } catch (err) {
+        console.error('Error memuat localStorage:', err);
+        state.words = [...INITIAL_WORDS];
+      }
+    }
+
+    function saveWordsToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.WORDS, JSON.stringify(state.words));
+      } catch (err) {
+        console.error('Error menyimpan kata:', err);
+        showToast('Gagal menyimpan ke penyimpanan lokal browser.', 'error');
+      }
+    }
+
+    function saveDayConfigToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.DAY_OFFSET, String(state.dayOffset));
+        localStorage.setItem(STORAGE_KEYS.EXCLUDE_MASTERED, String(state.excludeMasteredDaily));
+      } catch (err) {
+        console.error('Error menyimpan pengaturan hari:', err);
+      }
+    }
+
+    function saveBubbleStateToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.BUBBLE_POS, JSON.stringify(state.bubblePos));
+        localStorage.setItem(STORAGE_KEYS.BUBBLE_VISIBLE, String(state.bubbleVisible));
+      } catch (err) {
+        console.error('Error menyimpan posisi bubble:', err);
+      }
+    }
+
+    function getSimulatedDate() {
+      const now = new Date();
+      return new Date(now.getFullYear(), now.getMonth(), now.getDate() + state.dayOffset);
+    }
+
+    function getDateSeed(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      const key = `${y}-${m}-${d}`;
+      let hash = 0;
+      for (let i = 0; i < key.length; i++) {
+        hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
+      }
+      return hash;
+    }
+
+    function getDailyWord() {
+      if (!state.words.length) return null;
+
+      let pool = state.words;
+      if (state.excludeMasteredDaily) {
+        const unmastered = state.words.filter((w) => !w.mastered);
+        if (unmastered.length > 0) {
+          pool = unmastered;
+        }
+      }
+
+      const simDate = getSimulatedDate();
+      const seed = getDateSeed(simDate);
+      const index = seed % pool.length;
+      return pool[index];
+    }
+
+    function updateClocksAndDates() {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      const timeStr = `${hh}:${mm}`;
+
+      if (dom.phoneClock) dom.phoneClock.textContent = timeStr;
+      if (dom.wallpaperBigClock) dom.wallpaperBigClock.textContent = timeStr;
+
+      const optionsShort = { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' };
+      const optionsWallpaper = { weekday: 'long', day: 'numeric', month: 'long' };
+
+      if (dom.wallpaperDateText) {
+        dom.wallpaperDateText.textContent = now.toLocaleDateString('id-ID', optionsWallpaper);
+      }
+
+      const simDate = getSimulatedDate();
+      if (dom.simDateLabel) {
+        dom.simDateLabel.textContent = simDate.toLocaleDateString('id-ID', optionsShort);
+      }
+      if (dom.simDayOffsetBadge) {
+        if (state.dayOffset === 0) {
+          dom.simDayOffsetBadge.textContent = 'Hari ini (0)';
+          dom.simDayOffsetBadge.className = 'text-[11px] font-medium text-rose-600';
+        } else if (state.dayOffset > 0) {
+          dom.simDayOffsetBadge.textContent = `+${state.dayOffset} hari ke depan`;
+          dom.simDayOffsetBadge.className = 'text-[11px] font-semibold text-emerald-600';
+        } else {
+          dom.simDayOffsetBadge.textContent = `${state.dayOffset} hari lalu`;
+          dom.simDayOffsetBadge.className = 'text-[11px] font-semibold text-amber-600';
+        }
+      }
+    }
+
+    function speakKorean(text) {
+      try {
+        if (!text || !text.trim()) {
+          showToast('Tidak ada teks Korea untuk dilafalkan.', 'info');
+          return;
+        }
+
+        if (!('speechSynthesis' in window)) {
+          showToast('Browser tidak mendukung fitur pelafalan suara (Web Speech API).', 'info');
+          return;
+        }
+
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text.trim());
+        utterance.lang = 'ko-KR';
+        utterance.rate = 0.92;
+
+        const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+        const koVoice = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('ko'));
+        if (koVoice) {
+          utterance.voice = koVoice;
+        }
+
+        utterance.onerror = () => {
+          showToast('Suara bahasa Korea (ko-KR) belum terpasang di perangkat ini.', 'info');
+        };
+
+        window.speechSynthesis.speak(utterance);
+      } catch (err) {
+        console.error('Error Web Speech API:', err);
+        showToast('Tidak dapat memutar pelafalan saat ini.', 'error');
+      }
+    }
+
+    function renderAll() {
+      updateClocksAndDates();
+      renderStats();
+      renderDailyWordAndOverlay();
+      renderWordList();
+      snapBubbleToNearestEdge(false);
+    }
+
+    function renderStats() {
+      const total = state.words.length;
+      const mastered = state.words.filter((w) => w.mastered).length;
+      if (dom.statTotalWords) dom.statTotalWords.textContent = String(total);
+      if (dom.statMasteredWords) dom.statMasteredWords.textContent = String(mastered);
+      if (dom.statTotalWordsMobile) dom.statTotalWordsMobile.textContent = String(total);
+      if (dom.statMasteredWordsMobile) dom.statMasteredWordsMobile.textContent = String(mastered);
+      if (dom.excludeMasteredDaily) dom.excludeMasteredDaily.checked = state.excludeMasteredDaily;
+    }
+
+    function renderDailyWordAndOverlay() {
+      const daily = getDailyWord();
+
+      if (!state.bubbleVisible) {
+        dom.floatingBubble?.classList.add('hidden');
+        dom.floatingCardModal?.classList.add('hidden');
+        dom.overlayHiddenNotice?.classList.remove('hidden');
+        if (dom.btnToggleOverlayVisibility) {
+          dom.btnToggleOverlayVisibility.textContent = 'Tampilkan';
+        }
+      } else {
+        dom.overlayHiddenNotice?.classList.add('hidden');
+        if (dom.btnToggleOverlayVisibility) {
+          dom.btnToggleOverlayVisibility.textContent = 'Sembunyikan';
+        }
+
+        if (state.isCardExpanded) {
+          dom.floatingBubble?.classList.add('hidden');
+          dom.floatingCardModal?.classList.remove('hidden');
+        } else {
+          dom.floatingCardModal?.classList.add('hidden');
+          dom.floatingBubble?.classList.remove('hidden');
+        }
+      }
+
+      if (!daily) {
+        if (dom.dailyHangulPreview) dom.dailyHangulPreview.textContent = 'Belum ada kata';
+        if (dom.dailyRomanizationPreview) dom.dailyRomanizationPreview.textContent = '-';
+        if (dom.dailyMeaningPreview) dom.dailyMeaningPreview.textContent = 'Tambahkan kata terlebih dahulu';
+        if (dom.dailyCategoryBadge) dom.dailyCategoryBadge.classList.add('hidden');
+        if (dom.bubbleHangul) dom.bubbleHangul.textContent = '한글';
+        if (dom.bubbleMeaning) dom.bubbleMeaning.textContent = 'Kosong';
+        return;
+      }
+
+      if (dom.dailyHangulPreview) dom.dailyHangulPreview.textContent = daily.hangul;
+      if (dom.dailyRomanizationPreview) {
+        dom.dailyRomanizationPreview.textContent = daily.romanization ? `[${daily.romanization}]` : '';
+      }
+      if (dom.dailyMeaningPreview) dom.dailyMeaningPreview.textContent = `• ${daily.meaning}`;
+
+      if (dom.dailyCategoryBadge) {
+        if (daily.category) {
+          dom.dailyCategoryBadge.textContent = daily.category;
+          dom.dailyCategoryBadge.classList.remove('hidden');
+        } else {
+          dom.dailyCategoryBadge.classList.add('hidden');
+        }
+      }
+
+      if (dom.bubbleHangul) dom.bubbleHangul.textContent = daily.hangul;
+      if (dom.bubbleMeaning) dom.bubbleMeaning.textContent = daily.meaning;
+
+      if (dom.cardHangul) dom.cardHangul.textContent = daily.hangul;
+      if (dom.cardRomanization) dom.cardRomanization.textContent = daily.romanization || '-';
+      if (dom.cardMeaning) dom.cardMeaning.textContent = daily.meaning;
+      if (dom.cardExampleKr) {
+        dom.cardExampleKr.textContent = daily.exampleKr || 'Belum ada contoh kalimat Hangul.';
+      }
+      if (dom.cardExampleId) {
+        dom.cardExampleId.textContent = daily.exampleId || 'Tambahkan contoh kalimat di form tabungan kata.';
+      }
+
+      if (dom.cardCategoryTag) {
+        if (daily.category) {
+          dom.cardCategoryTag.textContent = daily.category;
+          dom.cardCategoryTag.classList.remove('hidden');
+        } else {
+          dom.cardCategoryTag.classList.add('hidden');
+        }
+      }
+
+      if (dom.cardMasteredBadge) {
+        dom.cardMasteredBadge.textContent = daily.mastered ? '• Sudah Hafal' : '• Sedang Dipelajari';
+      }
+
+      if (dom.btnCardToggleMastered && dom.btnCardMasteredText) {
+        if (daily.mastered) {
+          dom.btnCardToggleMastered.className =
+            'flex-1 py-2.5 px-3 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-xs font-bold transition flex items-center justify-center gap-1.5';
+          dom.btnCardMasteredText.textContent = '✓ Sudah Hafal';
+        } else {
+          dom.btnCardToggleMastered.className =
+            'flex-1 py-2.5 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition flex items-center justify-center gap-1.5';
+          dom.btnCardMasteredText.textContent = 'Tandai Hafal';
+        }
+      }
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function renderWordList() {
+      if (!dom.wordListContainer) return;
+
+      const daily = getDailyWord();
+      const q = state.searchQuery.trim().toLowerCase();
+
+      const filtered = state.words.filter((item) => {
+        if (state.filterStatus === 'mastered' && !item.mastered) return false;
+        if (state.filterStatus === 'unmastered' && item.mastered) return false;
+
+        if (!q) return true;
+        const hay = `${item.hangul} ${item.romanization || ''} ${item.meaning} ${item.category || ''} ${item.exampleKr || ''} ${item.exampleId || ''}`.toLowerCase();
+        return hay.includes(q);
+      });
+
+      if (filtered.length === 0) {
+        dom.wordListContainer.innerHTML = `
+          <div class="text-center py-10 px-4 rounded-2xl border border-dashed border-stone-200 bg-hanji-50">
+            <p class="text-sm font-semibold text-stone-700">Tidak ada kata yang cocok</p>
+            <p class="text-xs text-stone-500 mt-1">Coba ubah kata kunci pencarian, filter status, atau tambah kata baru.</p>
+          </div>
+        `;
+        return;
+      }
+
+      dom.wordListContainer.innerHTML = filtered
+        .map((word) => {
+          const isTodayWord = daily && daily.id === word.id;
+          return `
+            <article class="p-4 rounded-2xl border ${
+              isTodayWord ? 'border-rose-300 bg-rose-50/35' : 'border-stone-200/80 bg-hanji-50/60 hover:bg-white'
+            } transition">
+              <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="font-hangul text-xl font-extrabold text-stone-900">${escapeHtml(word.hangul)}</span>
+                    ${
+                      word.romanization
+                        ? `<span class="text-xs font-semibold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-lg">${escapeHtml(
+                            word.romanization
+                          )}</span>`
+                        : ''
+                    }
+                    ${
+                      word.category
+                        ? `<span class="text-[11px] font-semibold text-stone-600 bg-stone-100 px-2 py-0.5 rounded-lg">${escapeHtml(
+                            word.category
+                          )}</span>`
+                        : ''
+                    }
+                    ${
+                      isTodayWord
+                        ? '<span class="text-[11px] font-bold text-rose-700 bg-rose-100 px-2 py-0.5 rounded-full">Kata Hari Ini</span>'
+                        : ''
+                    }
+                    ${
+                      word.mastered
+                        ? '<span class="text-[11px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">✓ Hafal</span>'
+                        : '<span class="text-[11px] font-medium text-amber-800 bg-amber-100/80 px-2 py-0.5 rounded-full">Belum Hafal</span>'
+                    }
+                  </div>
+
+                  <p class="text-sm font-semibold text-stone-800 mt-1.5">${escapeHtml(word.meaning)}</p>
+
+                  ${
+                    word.exampleKr || word.exampleId
+                      ? `
+                    <div class="mt-2.5 pl-3 border-l-2 border-stone-200 text-xs space-y-0.5">
+                      ${
+                        word.exampleKr
+                          ? `<p class="font-hangul font-medium text-stone-700">${escapeHtml(word.exampleKr)}</p>`
+                          : ''
+                      }
+                      ${
+                        word.exampleId
+                          ? `<p class="text-stone-500">${escapeHtml(word.exampleId)}</p>`
+                          : ''
+                      }
+                    </div>
+                  `
+                      : ''
+                  }
+                </div>
+
+                <!-- Tombol Aksi Item Kata -->
+                <div class="flex flex-wrap items-center gap-1.5 sm:flex-col sm:items-end shrink-0">
+                  <button
+                    type="button"
+                    data-action="speak"
+                    data-id="${escapeHtml(word.id)}"
+                    class="px-3 py-1.5 rounded-xl bg-white hover:bg-rose-50 text-rose-700 border border-stone-200 text-xs font-semibold transition flex items-center gap-1"
+                    title="Lafalkan kata Korea"
+                  >
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                    </svg>
+                    <span>Dengar</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    data-action="toggle-mastered"
+                    data-id="${escapeHtml(word.id)}"
+                    class="px-3 py-1.5 rounded-xl ${
+                      word.mastered
+                        ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200'
+                        : 'bg-white hover:bg-emerald-50 text-stone-700 hover:text-emerald-700 border border-stone-200'
+                    } text-xs font-semibold transition"
+                  >
+                    ${word.mastered ? 'Batal Hafal' : 'Tandai Hafal'}
+                  </button>
+
+                  <div class="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      data-action="edit"
+                      data-id="${escapeHtml(word.id)}"
+                      class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-amber-50 text-stone-600 hover:text-amber-700 border border-stone-200 text-xs font-semibold transition"
+                      title="Edit kata"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      data-action="delete"
+                      data-id="${escapeHtml(word.id)}"
+                      class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-rose-50 text-stone-400 hover:text-rose-600 border border-stone-200 text-xs font-semibold transition"
+                      title="Hapus kata"
+                    >
+                      Hapus
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </article>
+          `;
+        })
+        .join('');
+    }
+
+    /**
+     * Menempelkan bubble mengambang ke tepi kiri atau kanan layar ponsel (edge snap ala Chat Heads).
+     */
+    function snapBubbleToNearestEdge(animate = true) {
+      if (!dom.phoneScreen || !dom.floatingBubble) return;
+
+      const screenRect = dom.phoneScreen.getBoundingClientRect();
+      const bubbleWidth = dom.floatingBubble.offsetWidth || 168;
+      const bubbleHeight = dom.floatingBubble.offsetHeight || 52;
+      const pad = 10;
+
+      const maxLeft = Math.max(pad, screenRect.width - bubbleWidth - pad);
+      const maxTop = Math.max(44, screenRect.height - bubbleHeight - 54);
+
+      const clampedTop = Math.min(Math.max(44, state.bubblePos.top), maxTop);
+      const centerX = state.bubblePos.left + bubbleWidth / 2;
+      const snapLeft = centerX < screenRect.width / 2 ? pad : maxLeft;
+
+      state.bubblePos.left = snapLeft;
+      state.bubblePos.top = clampedTop;
+
+      if (animate) {
+        dom.floatingBubble.classList.add('bubble-snap-transition');
+      } else {
+        dom.floatingBubble.classList.remove('bubble-snap-transition');
+      }
+
+      dom.floatingBubble.style.left = `${snapLeft}px`;
+      dom.floatingBubble.style.top = `${clampedTop}px`;
+    }
+
+    /**
+     * Mengatur interaksi Pointer Events (pointerdown/pointermove/pointerup) pada bubble mengambang
+     * untuk mouse maupun layar sentuh, lengkap dengan snap ke tepi layar.
+     */
+    function setupFloatingBubbleDragAndClick() {
+      const bubble = dom.floatingBubble;
+      const screen = dom.phoneScreen;
+      if (!bubble || !screen) return;
+
+      let isDragging = false;
+      let hasMovedSignificantly = false;
+      let startClientX = 0;
+      let startClientY = 0;
+      let initialLeft = 0;
+      let initialTop = 0;
+
+      bubble.addEventListener('pointerdown', (e) => {
+        if (e.button !== undefined && e.button !== 0) return;
+
+        isDragging = true;
+        hasMovedSignificantly = false;
+        startClientX = e.clientX;
+        startClientY = e.clientY;
+        initialLeft = state.bubblePos.left;
+        initialTop = state.bubblePos.top;
+
+        bubble.classList.remove('floating-idle', 'bubble-snap-transition');
+        try {
+          bubble.setPointerCapture(e.pointerId);
+        } catch (_err) {}
+      });
+
+      bubble.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+
+        const dx = e.clientX - startClientX;
+        const dy = e.clientY - startClientY;
+
+        if (Math.abs(dx) > 6 || Math.abs(dy) > 6) {
+          hasMovedSignificantly = true;
+        }
+
+        if (!hasMovedSignificantly) return;
+
+        const screenRect = screen.getBoundingClientRect();
+        const bubbleWidth = bubble.offsetWidth || 168;
+        const bubbleHeight = bubble.offsetHeight || 52;
+        const pad = 10;
+
+        const nextLeft = Math.min(
+          Math.max(pad, initialLeft + dx),
+          Math.max(pad, screenRect.width - bubbleWidth - pad)
+        );
+        const nextTop = Math.min(
+          Math.max(44, initialTop + dy),
+          Math.max(44, screenRect.height - bubbleHeight - 54)
+        );
+
+        state.bubblePos.left = nextLeft;
+        state.bubblePos.top = nextTop;
+        bubble.style.left = `${nextLeft}px`;
+        bubble.style.top = `${nextTop}px`;
+      });
+
+      function finishPointerInteraction(e) {
+        if (!isDragging) return;
+        isDragging = false;
+        try {
+          if (e && e.pointerId !== undefined) {
+            bubble.releasePointerCapture(e.pointerId);
+          }
+        } catch (_err) {}
+
+        bubble.classList.add('floating-idle');
+
+        if (hasMovedSignificantly) {
+          snapBubbleToNearestEdge(true);
+          saveBubbleStateToStorage();
+        } else {
+          state.isCardExpanded = true;
+          renderDailyWordAndOverlay();
+        }
+      }
+
+      bubble.addEventListener('pointerup', finishPointerInteraction);
+      bubble.addEventListener('pointercancel', finishPointerInteraction);
+
+      bubble.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          state.isCardExpanded = true;
+          renderDailyWordAndOverlay();
+        }
+      });
+    }
+
+    function resetFormModeToCreate() {
+      if (dom.editingWordId) dom.editingWordId.value = '';
+      if (dom.formHeadingTitle) dom.formHeadingTitle.textContent = 'Tambah Tabungan Kata';
+      if (dom.formSubheading) {
+        dom.formSubheading.textContent =
+          'Catat kosakata Korea baru lengkap dengan pelafalan, kategori, dan contoh kalimat.';
+      }
+      if (dom.btnSubmitWordText) dom.btnSubmitWordText.textContent = 'Simpan ke Tabungan';
+      dom.btnCancelEdit?.classList.add('hidden');
+      dom.wordForm?.reset();
+    }
+
+    function startEditingWord(word) {
+      if (!word) return;
+      if (dom.editingWordId) dom.editingWordId.value = word.id;
+      if (dom.inputHangul) dom.inputHangul.value = word.hangul;
+      if (dom.inputRomanization) dom.inputRomanization.value = word.romanization || '';
+      if (dom.inputMeaning) dom.inputMeaning.value = word.meaning;
+      if (dom.inputCategory) dom.inputCategory.value = word.category || '';
+      if (dom.inputExampleKr) dom.inputExampleKr.value = word.exampleKr || '';
+      if (dom.inputExampleId) dom.inputExampleId.value = word.exampleId || '';
+      if (dom.inputMastered) dom.inputMastered.checked = Boolean(word.mastered);
+
+      if (dom.formHeadingTitle) dom.formHeadingTitle.textContent = `Edit Kata: ${word.hangul}`;
+      if (dom.formSubheading) dom.formSubheading.textContent = 'Perbarui detail kosakata lalu klik Simpan Perubahan.';
+      if (dom.btnSubmitWordText) dom.btnSubmitWordText.textContent = 'Simpan Perubahan';
+      dom.btnCancelEdit?.classList.remove('hidden');
+
+      dom.inputHangul?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      dom.inputHangul?.focus();
+    }
+
+    function bindEventListeners() {
+      // Tombol Instal PWA & Modal Panduan
+      dom.btnInstallPwa?.addEventListener('click', triggerDirectPwaInstall);
+      dom.btnModalTriggerInstall?.addEventListener('click', triggerDirectPwaInstall);
+      dom.btnOpenPwaModal?.addEventListener('click', openPwaModal);
+      dom.btnClosePwaModal?.addEventListener('click', closePwaModal);
+      dom.btnFooterClosePwaModal?.addEventListener('click', closePwaModal);
+      dom.pwaHelpModal?.addEventListener('click', (e) => {
+        if (e.target === dom.pwaHelpModal) closePwaModal();
+      });
+
+      // Unduh 3 berkas mandiri PWA (index.html, manifest.json, sw.js)
+      dom.btnDownloadIndexHtml?.addEventListener('click', () => {
+        const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        downloadTextFile('index.html', htmlContent, 'text/html;charset=utf-8');
+      });
+
+      dom.btnDownloadManifestJson?.addEventListener('click', () => {
+        const manifestContent = JSON.stringify(generateManifestObject(true), null, 2);
+        downloadTextFile('manifest.json', manifestContent, 'application/manifest+json;charset=utf-8');
+      });
+
+      dom.btnDownloadSwJs?.addEventListener('click', () => {
+        downloadTextFile('sw.js', generateServiceWorkerSource(), 'application/javascript;charset=utf-8');
+      });
+
+      // Mode fokus layar ponsel di perangkat mobile
+      dom.btnToggleMobileFocusMode?.addEventListener('click', () => {
+        state.mobilePhoneFocusMode = !state.mobilePhoneFocusMode;
+        document.body.classList.toggle('mobile-phone-focus-mode', state.mobilePhoneFocusMode);
+        if (dom.btnToggleMobileFocusMode) {
+          dom.btnToggleMobileFocusMode.textContent = state.mobilePhoneFocusMode
+            ? 'Lihat Tabungan Kata'
+            : 'Mode Layar Ponsel';
+        }
+        snapBubbleToNearestEdge(false);
+      });
+
+      // Isi contoh cepat pada form
+      dom.btnFillSample?.addEventListener('click', () => {
+        const samples = [
+          {
+            hangul: '소중하다',
+            romanization: 'sojunghada',
+            meaning: 'Berharga / Bernilai',
+            category: 'Kata Sifat',
+            exampleKr: '가족은 저에게 가장 소중해요.',
+            exampleId: 'Keluarga adalah hal paling berharga bagiku.',
+          },
+          {
+            hangul: '응원하다',
+            romanization: 'eungwonhada',
+            meaning: 'Mendukung / Menyemangati',
+            category: 'Kata Kerja',
+            exampleKr: '언제나 너의 꿈을 응원할게.',
+            exampleId: 'Aku akan selalu mendukung mimpimu.',
+          },
+          {
+            hangul: '다행이다',
+            romanization: 'dahaengida',
+            meaning: 'Syukurlah / Untunglah',
+            category: 'Perasaan',
+            exampleKr: '늦지 않아서 정말 다행이에요.',
+            exampleId: 'Syukurlah karena tidak terlambat.',
+          },
+        ];
+        const pick = samples[Math.floor(Math.random() * samples.length)];
+        if (dom.inputHangul) dom.inputHangul.value = pick.hangul;
+        if (dom.inputRomanization) dom.inputRomanization.value = pick.romanization;
+        if (dom.inputMeaning) dom.inputMeaning.value = pick.meaning;
+        if (dom.inputCategory) dom.inputCategory.value = pick.category;
+        if (dom.inputExampleKr) dom.inputExampleKr.value = pick.exampleKr;
+        if (dom.inputExampleId) dom.inputExampleId.value = pick.exampleId;
+        showToast('Contoh kata Korea diisikan ke form.', 'info');
+      });
+
+      dom.btnCancelEdit?.addEventListener('click', () => {
+        resetFormModeToCreate();
+        showToast('Mode edit dibatalkan.', 'info');
+      });
+
+      // Submit form tambah / simpan edit kata
+      dom.wordForm?.addEventListener('submit', (e) => {
+        e.preventDefault();
+
+        const editingId = dom.editingWordId?.value.trim() || '';
+        const hangul = dom.inputHangul?.value.trim() || '';
+        const romanization = dom.inputRomanization?.value.trim() || '';
+        const meaning = dom.inputMeaning?.value.trim() || '';
+        const category = dom.inputCategory?.value.trim() || '';
+        const exampleKr = dom.inputExampleKr?.value.trim() || '';
+        const exampleId = dom.inputExampleId?.value.trim() || '';
+        const mastered = Boolean(dom.inputMastered?.checked);
+
+        if (!hangul || !meaning) {
+          showToast('Harap isi kolom Hangul dan Arti Bahasa Indonesia.', 'error');
+          return;
+        }
+
+        if (editingId) {
+          const idx = state.words.findIndex((w) => w.id === editingId);
+          if (idx !== -1) {
+            state.words[idx] = {
+              ...state.words[idx],
+              hangul,
+              romanization,
+              meaning,
+              category,
+              exampleKr,
+              exampleId,
+              mastered,
+            };
+            saveWordsToStorage();
+            resetFormModeToCreate();
+            renderAll();
+            showToast(`Perubahan pada "${hangul}" berhasil disimpan.`, 'success');
+            return;
+          }
+        }
+
+        const newWord = {
+          id: `word-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          hangul,
+          romanization,
+          meaning,
+          category,
+          exampleKr,
+          exampleId,
+          mastered,
+          createdAt: Date.now(),
+        };
+
+        state.words.unshift(newWord);
+        saveWordsToStorage();
+        resetFormModeToCreate();
+        renderAll();
+        showToast(`Kata "${hangul}" berhasil ditambahkan ke tabungan.`, 'success');
+      });
+
+      // Ekspor & Impor JSON
+      dom.btnExportJson?.addEventListener('click', () => {
+        const payload = {
+          app: 'Tabungan Kata Korea',
+          exportedAt: new Date().toISOString(),
+          totalWords: state.words.length,
+          words: state.words,
+        };
+        const dateStamp = new Date().toISOString().slice(0, 10);
+        downloadTextFile(
+          `tabungan-kata-korea-${dateStamp}.json`,
+          JSON.stringify(payload, null, 2),
+          'application/json;charset=utf-8'
+        );
+      });
+
+      dom.btnTriggerImportJson?.addEventListener('click', () => {
+        dom.inputImportJsonFile?.click();
+      });
+
+      dom.inputImportJsonFile?.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(String(ev.target?.result || ''));
+            const rawList = Array.isArray(parsed) ? parsed : parsed.words;
+            if (!Array.isArray(rawList) || rawList.length === 0) {
+              showToast('Format berkas JSON tidak valid atau kosong.', 'error');
+              return;
+            }
+
+            const sanitized = rawList
+              .filter((item) => item && typeof item.hangul === 'string' && typeof item.meaning === 'string')
+              .map((item, idx) => ({
+                id: item.id || `word-import-${Date.now()}-${idx}`,
+                hangul: item.hangul.trim(),
+                romanization: (item.romanization || '').trim(),
+                meaning: item.meaning.trim(),
+                category: (item.category || '').trim(),
+                exampleKr: (item.exampleKr || '').trim(),
+                exampleId: (item.exampleId || '').trim(),
+                mastered: Boolean(item.mastered),
+                createdAt: item.createdAt || Date.now(),
+              }));
+
+            if (sanitized.length === 0) {
+              showToast('Tidak ditemukan entri kata yang valid di berkas JSON.', 'error');
+              return;
+            }
+
+            state.words = sanitized;
+            saveWordsToStorage();
+            resetFormModeToCreate();
+            renderAll();
+            showToast(`Berhasil mengimpor ${sanitized.length} kosakata Korea.`, 'success');
+          } catch (err) {
+            console.error('Gagal mengimpor JSON:', err);
+            showToast('Berkas JSON rusak atau tidak dapat dibaca.', 'error');
+          } finally {
+            e.target.value = '';
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      // Filter & pencarian daftar kata
+      dom.filterStatus?.addEventListener('change', (e) => {
+        state.filterStatus = e.target.value;
+        renderWordList();
+      });
+
+      dom.searchInput?.addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        renderWordList();
+      });
+
+      dom.btnRestoreDefaults?.addEventListener('click', () => {
+        state.words = [...INITIAL_WORDS];
+        state.dayOffset = 0;
+        saveWordsToStorage();
+        saveDayConfigToStorage();
+        resetFormModeToCreate();
+        renderAll();
+        showToast('Daftar kata dikembalikan ke contoh awal.', 'info');
+      });
+
+      // Delegasi aksi pada daftar kata
+      dom.wordListContainer?.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+
+        const action = btn.getAttribute('data-action');
+        const id = btn.getAttribute('data-id');
+        const targetIndex = state.words.findIndex((w) => w.id === id);
+        if (targetIndex === -1) return;
+
+        const word = state.words[targetIndex];
+
+        if (action === 'speak') {
+          speakKorean(word.hangul);
+        } else if (action === 'toggle-mastered') {
+          word.mastered = !word.mastered;
+          saveWordsToStorage();
+          renderAll();
+          showToast(
+            word.mastered ? `"${word.hangul}" ditandai sudah hafal.` : `"${word.hangul}" ditandai belum hafal.`,
+            'success'
+          );
+        } else if (action === 'edit') {
+          startEditingWord(word);
+        } else if (action === 'delete') {
+          const removedHangul = word.hangul;
+          state.words.splice(targetIndex, 1);
+          if (dom.editingWordId?.value === id) {
+            resetFormModeToCreate();
+          }
+          saveWordsToStorage();
+          renderAll();
+          showToast(`"${removedHangul}" dihapus dari tabungan.`, 'info');
+        }
+      });
+
+      // Kontrol Hari Simulasi
+      dom.btnPrevDay?.addEventListener('click', () => {
+        state.dayOffset -= 1;
+        saveDayConfigToStorage();
+        renderAll();
+        showToast('Simulasi digeser ke 1 hari sebelumnya.', 'info');
+      });
+
+      dom.btnNextDay?.addEventListener('click', () => {
+        state.dayOffset += 1;
+        saveDayConfigToStorage();
+        renderAll();
+        showToast('Kata harian diperbarui untuk hari berikutnya!', 'success');
+      });
+
+      dom.btnResetDay?.addEventListener('click', () => {
+        state.dayOffset = 0;
+        saveDayConfigToStorage();
+        renderAll();
+        showToast('Kembali ke tanggal hari ini.', 'info');
+      });
+
+      dom.excludeMasteredDaily?.addEventListener('change', (e) => {
+        state.excludeMasteredDaily = Boolean(e.target.checked);
+        saveDayConfigToStorage();
+        renderAll();
+      });
+
+      // Pelafalan audio ko-KR
+      dom.btnSpeakDaily?.addEventListener('click', () => {
+        const daily = getDailyWord();
+        if (daily) speakKorean(daily.hangul);
+      });
+
+      dom.btnCardSpeak?.addEventListener('click', () => {
+        const daily = getDailyWord();
+        if (daily) speakKorean(daily.hangul);
+      });
+
+      // Kecilkan kartu detail kembali menjadi bubble mengambang
+      dom.btnMinimizeCard?.addEventListener('click', () => {
+        state.isCardExpanded = false;
+        renderDailyWordAndOverlay();
+        snapBubbleToNearestEdge(false);
+      });
+
+      // Toggle hafal dari dalam kartu overlay
+      dom.btnCardToggleMastered?.addEventListener('click', () => {
+        const daily = getDailyWord();
+        if (!daily) return;
+        const found = state.words.find((w) => w.id === daily.id);
+        if (!found) return;
+        found.mastered = !found.mastered;
+        saveWordsToStorage();
+        renderAll();
+        showToast(
+          found.mastered ? `"${found.hangul}" ditandai sudah hafal!` : `"${found.hangul}" ditandai belum hafal.`,
+          'success'
+        );
+      });
+
+      // Putar hari berikutnya langsung dari dalam kartu overlay
+      dom.btnCardNextDay?.addEventListener('click', () => {
+        state.dayOffset += 1;
+        saveDayConfigToStorage();
+        renderAll();
+        showToast('Menampilkan kata untuk hari berikutnya.', 'info');
+      });
+
+      // Sembunyikan / tampilkan kembali bubble mengambang
+      dom.btnToggleOverlayVisibility?.addEventListener('click', () => {
+        state.bubbleVisible = !state.bubbleVisible;
+        if (!state.bubbleVisible) {
+          state.isCardExpanded = false;
+        }
+        saveBubbleStateToStorage();
+        renderDailyWordAndOverlay();
+      });
+
+      dom.btnShowOverlayAgain?.addEventListener('click', () => {
+        state.bubbleVisible = true;
+        saveBubbleStateToStorage();
+        renderDailyWordAndOverlay();
+        snapBubbleToNearestEdge(false);
+      });
+
+      window.addEventListener('resize', () => {
+        snapBubbleToNearestEdge(false);
+      });
+    }
+
+    function initApp() {
+      cacheDomElements();
+      loadStateFromStorage();
+      initPwaFeatures();
+      bindEventListeners();
+      setupFloatingBubbleDragAndClick();
+      renderAll();
+
+      if ('speechSynthesis' in window && typeof window.speechSynthesis.onvoiceschanged !== 'undefined') {
+        window.speechSynthesis.onvoiceschanged = () => {
+          window.speechSynthesis.getVoices();
+        };
+      }
+
+      setInterval(updateClocksAndDates, 30000);
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+
+</body></html>
