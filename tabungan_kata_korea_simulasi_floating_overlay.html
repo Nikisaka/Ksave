@@ -1,0 +1,1548 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tabungan Kata Korea — Simulasi Floating Overlay</title>
+  <!-- Memuat Tailwind CSS untuk tata letak responsif dan utilitas modern -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Memuat font Inter & Noto Sans KR untuk tampilan Hangul yang jelas -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@500;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            kr: ['"Noto Sans KR"', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Gaya khusus tambahan untuk animasi halus, wallpaper ponsel, dan drag element */
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+
+    .font-hangul {
+      font-family: 'Noto Sans KR', sans-serif;
+    }
+
+    /* Wallpaper gradasi estetik ala layar ponsel modern */
+    .phone-wallpaper {
+      background:
+        radial-gradient(circle at 15% 20%, rgba(165, 180, 252, 0.75) 0%, transparent 45%),
+        radial-gradient(circle at 85% 25%, rgba(244, 114, 182, 0.55) 0%, transparent 45%),
+        radial-gradient(circle at 50% 85%, rgba(56, 189, 248, 0.55) 0%, transparent 50%),
+        linear-gradient(160deg, #1e1b4b 0%, #312e81 48%, #0f172a 100%);
+    }
+
+    /* Efek mengambang lembut pada bubble saat tidak sedang di-drag */
+    @keyframes gentleFloat {
+      0%, 100% {
+        transform: translateY(0px);
+      }
+      50% {
+        transform: translateY(-4px);
+      }
+    }
+
+    .floating-idle {
+      animation: gentleFloat 3.2s ease-in-out infinite;
+    }
+
+    /* Scrollbar tipis untuk daftar kata dan kartu detail di dalam layar HP */
+    .custom-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.45);
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.7);
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-indigo-100 selection:text-indigo-700">
+  <!-- Wadah notifikasi toast pengganti alert() agar ramah pengguna dan aman di iFrame -->
+  <div
+    id="toastContainer"
+    class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"
+    aria-live="polite"
+  ></div>
+
+  <!-- Header Utama Aplikasi -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
+          <span class="font-hangul font-extrabold text-lg leading-none">한</span>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 truncate">
+            Tabungan Kata Korea
+          </h1>
+          <p class="text-xs text-slate-500 truncate hidden sm:block">
+            Simpan kosakata Hangul &amp; latih ingatan lewat layar mengambang harian
+          </p>
+        </div>
+      </div>
+
+      <!-- Statistik Ringkas di Header -->
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <div class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-medium flex items-center gap-1.5">
+          <span>Total:</span>
+          <span id="statTotalWords" class="font-bold text-slate-900">0</span>
+        </div>
+        <div class="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-medium flex items-center gap-1.5 border border-emerald-200/70">
+          <span>Hafal:</span>
+          <span id="statMasteredWords" class="font-bold text-emerald-800">0</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Konten Utama: Grid 2 Kolom di Desktop, Menumpuk Rapi di Mobile -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+      <!-- KOLOM KIRI (7/12): Pengaturan Kata Harian, Form Tambah Kata, & Daftar Tabungan -->
+      <section class="lg:col-span-7 space-y-6">
+        <!-- KARTU 1: Pengaturan & Kontrol 'Kata Harian' -->
+        <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 sm:p-6">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-slate-100">
+            <div>
+              <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold mb-1.5">
+                <span class="w-2 h-2 rounded-full bg-indigo-600 animate-pulse"></span>
+                <span>Kata Harian Otomatis</span>
+              </div>
+              <h2 class="text-lg font-bold text-slate-900">Pengaturan &amp; Simulasi Hari</h2>
+              <p class="text-xs sm:text-sm text-slate-500">
+                Satu kata dipilih per hari. Uji pergantian hari atau pilih sumber kata di bawah.
+              </p>
+            </div>
+            <div class="text-left sm:text-right bg-slate-50 px-3.5 py-2 rounded-2xl border border-slate-200/70 shrink-0">
+              <div class="text-[11px] uppercase tracking-wider font-semibold text-slate-400">Tanggal Simulasi</div>
+              <div id="simDateLabel" class="text-xs sm:text-sm font-bold text-slate-800 mt-0.5">-</div>
+              <div id="simDayOffsetBadge" class="text-[11px] font-medium text-indigo-600">Hari ini (0)</div>
+            </div>
+          </div>
+
+          <!-- Kata Harian Aktif Saat Ini -->
+          <div id="dailyWordBanner" class="mt-4 p-4 rounded-2xl bg-gradient-to-r from-indigo-50/90 via-white to-sky-50/70 border border-indigo-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="min-w-0">
+              <div class="text-xs font-semibold text-indigo-600 uppercase tracking-wide">
+                Kata Mengambang Hari Ini
+              </div>
+              <div class="flex items-baseline gap-2.5 mt-1 flex-wrap">
+                <span id="dailyHangulPreview" class="font-hangul text-2xl sm:text-3xl font-extrabold text-slate-900">-</span>
+                <span id="dailyRomanizationPreview" class="text-sm font-semibold text-indigo-600">-</span>
+                <span id="dailyMeaningPreview" class="text-sm text-slate-600">• -</span>
+              </div>
+            </div>
+            <button
+              type="button"
+              id="btnSpeakDaily"
+              class="px-4 py-2.5 rounded-xl bg-white hover:bg-indigo-50 active:scale-[0.98] text-indigo-700 border border-indigo-200 text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2 shadow-xs shrink-0"
+              title="Dengarkan pelafalan bahasa Korea"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+              </svg>
+              <span>Lafalkan</span>
+            </button>
+          </div>
+
+          <!-- Opsi Filter Sumber Kata Harian & Tombol Simulasi Hari -->
+          <div class="mt-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <label class="flex items-center gap-2.5 text-xs sm:text-sm text-slate-700 cursor-pointer select-none bg-slate-50 hover:bg-slate-100/80 px-3.5 py-2.5 rounded-xl border border-slate-200/70 transition">
+              <input
+                type="checkbox"
+                id="excludeMasteredDaily"
+                class="w-4 h-4 rounded text-indigo-600 border-slate-300 focus:ring-indigo-500"
+              />
+              <span>Prioritaskan kata yang <strong>belum hafal</strong> saja</span>
+            </label>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                id="btnPrevDay"
+                class="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-[0.98] text-slate-700 text-xs font-semibold transition"
+              >
+                ← Hari Lalu
+              </button>
+              <button
+                type="button"
+                id="btnNextDay"
+                class="px-3.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-xs font-semibold transition shadow-xs"
+              >
+                Putar Hari Berikutnya →
+              </button>
+              <button
+                type="button"
+                id="btnResetDay"
+                class="px-3 py-2.5 rounded-xl bg-white hover:bg-slate-50 active:scale-[0.98] text-slate-600 border border-slate-200 text-xs font-semibold transition"
+                title="Kembali ke tanggal asli hari ini"
+              >
+                Hari Ini
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- KARTU 2: Form Tambah Kosakata Korea Baru -->
+        <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 sm:p-6">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900">Tambah Tabungan Kata</h2>
+              <p class="text-xs sm:text-sm text-slate-500">
+                Catat kata Korea baru lengkap dengan pelafalan dan contoh kalimat.
+              </p>
+            </div>
+            <button
+              type="button"
+              id="btnFillSample"
+              class="text-xs font-semibold text-indigo-600 hover:text-indigo-700 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-xl transition"
+            >
+              Isi Contoh Cepat
+            </button>
+          </div>
+
+          <form id="wordForm" class="space-y-4" novalidate>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="inputHangul" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Kata / Frasa Hangul <span class="text-rose-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  id="inputHangul"
+                  placeholder="Contoh: 감사합니다"
+                  required
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none text-sm font-hangul font-bold text-slate-900 placeholder:font-sans placeholder:font-normal placeholder:text-slate-400 transition"
+                />
+              </div>
+
+              <div>
+                <label for="inputRomanization" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Romanisasi / Pelafalan <span class="text-rose-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  id="inputRomanization"
+                  placeholder="Contoh: gamsahamnida"
+                  required
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none text-sm text-slate-900 placeholder:text-slate-400 transition"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label for="inputMeaning" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                Arti Bahasa Indonesia <span class="text-rose-500">*</span>
+              </label>
+              <input
+                type="text"
+                id="inputMeaning"
+                placeholder="Contoh: Terima kasih (formal)"
+                required
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none text-sm text-slate-900 placeholder:text-slate-400 transition"
+              />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="inputExampleKr" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Contoh Kalimat (Hangul)
+                </label>
+                <input
+                  type="text"
+                  id="inputExampleKr"
+                  placeholder="Contoh: 도와주셔서 감사합니다."
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none text-sm font-hangul text-slate-900 placeholder:font-sans placeholder:text-slate-400 transition"
+                />
+              </div>
+
+              <div>
+                <label for="inputExampleId" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Terjemahan Contoh Kalimat
+                </label>
+                <input
+                  type="text"
+                  id="inputExampleId"
+                  placeholder="Contoh: Terima kasih sudah membantu."
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none text-sm text-slate-900 placeholder:text-slate-400 transition"
+                />
+              </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+              <label class="inline-flex items-center gap-2 text-xs sm:text-sm text-slate-700 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  id="inputMastered"
+                  class="w-4 h-4 rounded text-emerald-600 border-slate-300 focus:ring-emerald-500"
+                />
+                <span>Tandai sudah hafal sejak awal</span>
+              </label>
+
+              <button
+                type="submit"
+                class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-sm font-semibold shadow-sm transition flex items-center justify-center gap-2"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                </svg>
+                <span>Simpan ke Tabungan</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- KARTU 3: Daftar Tabungan Kata Korea -->
+        <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 sm:p-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900">Daftar Tabungan Kata</h2>
+              <p class="text-xs sm:text-sm text-slate-500">
+                Kelola kosakata tersimpan, dengarkan pelafalan, atau jadikan kata hari ini.
+              </p>
+            </div>
+
+            <!-- Filter & Pencarian -->
+            <div class="flex items-center gap-2">
+              <select
+                id="filterStatus"
+                aria-label="Filter status hafalan"
+                class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 focus:outline-none focus:border-indigo-500"
+              >
+                <option value="all">Semua Kata</option>
+                <option value="unmastered">Belum Hafal</option>
+                <option value="mastered">Sudah Hafal</option>
+              </select>
+              <button
+                type="button"
+                id="btnRestoreDefaults"
+                class="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-600 transition"
+                title="Muat ulang contoh kata bawaan"
+              >
+                Reset Contoh
+              </button>
+            </div>
+          </div>
+
+          <div class="mb-4">
+            <div class="relative">
+              <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 10a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+              <input
+                type="text"
+                id="searchInput"
+                placeholder="Cari Hangul, pelafalan, atau arti bahasa Indonesia..."
+                class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 transition"
+              />
+            </div>
+          </div>
+
+          <!-- Kontainer List Kata -->
+          <div id="wordListContainer" class="space-y-3 max-h-[540px] overflow-y-auto pr-1 custom-scroll"></div>
+        </div>
+      </section>
+
+      <!-- KOLOM KANAN (5/12): Simulasi Layar Ponsel Mengambang (Floating Overlay) -->
+      <aside class="lg:col-span-5 lg:sticky lg:top-24">
+        <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-4 sm:p-5">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-slate-900">Simulasi Layar Ponsel</h2>
+              <p class="text-xs text-slate-500">
+                Geser bubble mengambang, klik untuk buka kartu detail, lalu kecilkan kembali.
+              </p>
+            </div>
+            <button
+              type="button"
+              id="btnToggleOverlayVisibility"
+              class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition shrink-0"
+            >
+              Sembunyikan Bubble
+            </button>
+          </div>
+
+          <!-- Frame Smartphone -->
+          <div class="mx-auto w-full max-w-[375px] rounded-[2.6rem] bg-slate-900 p-2.5 sm:p-3 shadow-2xl border-[3px] border-slate-800">
+            <!-- Layar Dalam Ponsel (Area Batas Drag Floating Overlay) -->
+            <div
+              id="phoneScreen"
+              class="relative w-full h-[620px] sm:h-[650px] rounded-[2.1rem] phone-wallpaper overflow-hidden select-none text-white flex flex-col justify-between"
+            >
+              <!-- Status Bar & Notch Ponsel -->
+              <div class="relative z-10 px-5 pt-3 pb-2 flex items-center justify-between text-[11px] font-semibold text-white/90">
+                <span id="phoneClock">11:18</span>
+                <div class="w-24 h-5 bg-slate-950/90 rounded-full flex items-center justify-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-slate-700"></span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-indigo-400/70"></span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span>5G</span>
+                  <span class="inline-block w-5 h-2.5 rounded-[3px] border border-white/80 p-[1px]">
+                    <span class="block w-4/5 h-full bg-emerald-400 rounded-[1px]"></span>
+                  </span>
+                </div>
+              </div>
+
+              <!-- Widget Jam & Tanggal Wallpaper Ponsel (Latar Belakang Simulasi) -->
+              <div class="relative z-10 px-6 pt-5 text-center pointer-events-none">
+                <div id="wallpaperBigClock" class="text-5xl font-extrabold tracking-tight drop-shadow-sm">
+                  11:18
+                </div>
+                <div id="wallpaperDateText" class="text-xs font-medium text-white/80 mt-1">
+                  Kamis, 26 November
+                </div>
+
+                <!-- Ikon Aplikasi Mini Dekoratif di Layar Beranda HP -->
+                <div class="mt-8 grid grid-cols-4 gap-3 text-[10px] text-white/85">
+                  <div class="flex flex-col items-center gap-1">
+                    <div class="w-11 h-11 rounded-2xl bg-white/15 backdrop-blur-md border border-white/20 flex items-center justify-center text-base">
+                      💬
+                    </div>
+                    <span>Pesan</span>
+                  </div>
+                  <div class="flex flex-col items-center gap-1">
+                    <div class="w-11 h-11 rounded-2xl bg-white/15 backdrop-blur-md border border-white/20 flex items-center justify-center text-base">
+                      🎵
+                    </div>
+                    <span>Musik</span>
+                  </div>
+                  <div class="flex flex-col items-center gap-1">
+                    <div class="w-11 h-11 rounded-2xl bg-white/15 backdrop-blur-md border border-white/20 flex items-center justify-center text-base">
+                      📷
+                    </div>
+                    <span>Kamera</span>
+                  </div>
+                  <div class="flex flex-col items-center gap-1">
+                    <div class="w-11 h-11 rounded-2xl bg-indigo-500/40 backdrop-blur-md border border-indigo-200/40 flex items-center justify-center font-hangul font-bold text-sm">
+                      한글
+                    </div>
+                    <span>Tabungan</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Indikator Home Bar Bawah Ponsel -->
+              <div class="relative z-10 pb-2.5 pt-2 flex flex-col items-center gap-1.5 pointer-events-none">
+                <div class="px-3 py-1 rounded-full bg-black/35 backdrop-blur-xs text-[10px] text-white/80">
+                  Seret bubble • Klik untuk buka detail
+                </div>
+                <div class="w-28 h-1 rounded-full bg-white/70"></div>
+              </div>
+
+              <!-- Pesan Saat Floating Overlay Disembunyikan -->
+              <div
+                id="overlayHiddenNotice"
+                class="hidden absolute inset-0 z-20 bg-slate-950/60 backdrop-blur-xs flex flex-col items-center justify-center p-6 text-center"
+              >
+                <p class="text-sm font-semibold text-white mb-3">
+                  Widget mengambang sedang disembunyikan
+                </p>
+                <button
+                  type="button"
+                  id="btnShowOverlayAgain"
+                  class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-lg transition"
+                >
+                  Tampilkan Kembali Bubble
+                </button>
+              </div>
+
+              <!-- FLOATING BUBBLE (Mode Kecil / Minimized) -->
+              <div
+                id="floatingBubble"
+                role="button"
+                tabindex="0"
+                aria-label="Kata Korea Harian Mengambang. Seret untuk memindahkan atau klik untuk membuka detail."
+                style="left: 20px; top: 340px;"
+                class="floating-idle absolute z-30 cursor-grab active:cursor-grabbing touch-none group"
+              >
+                <div class="relative flex items-center gap-2.5 pl-2.5 pr-3.5 py-2 rounded-full bg-white/95 text-slate-900 shadow-[0_12px_30px_rgba(15,23,42,0.45)] border-2 border-indigo-400/80 backdrop-blur-md transition-shadow group-hover:shadow-[0_14px_34px_rgba(99,102,241,0.55)]">
+                  <span class="w-9 h-9 rounded-full bg-gradient-to-br from-indigo-600 to-violet-600 text-white font-hangul font-extrabold text-sm flex items-center justify-center shrink-0 shadow-xs">
+                    한
+                  </span>
+                  <div class="max-w-[130px] leading-tight">
+                    <div id="bubbleHangul" class="font-hangul font-extrabold text-sm text-slate-900 truncate">
+                      감사합니다
+                    </div>
+                    <div id="bubbleMeaning" class="text-[11px] font-medium text-indigo-600 truncate">
+                      Terima kasih
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- KARTU DETAIL FLOATING OVERLAY (Mode Diperluas / Expanded) -->
+              <div
+                id="floatingCardModal"
+                class="hidden absolute inset-x-3.5 top-14 bottom-12 z-40 rounded-3xl bg-white/95 backdrop-blur-xl text-slate-900 shadow-2xl border border-white/80 flex flex-col overflow-hidden"
+              >
+                <!-- Header Kartu Detail -->
+                <div class="px-4 py-3 bg-gradient-to-r from-indigo-600 to-violet-600 text-white flex items-center justify-between shrink-0">
+                  <div class="flex items-center gap-2">
+                    <span class="px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-bold uppercase tracking-wider">
+                      Kata Harian
+                    </span>
+                    <span id="cardMasteredBadge" class="text-[11px] font-medium text-indigo-100"></span>
+                  </div>
+                  <button
+                    type="button"
+                    id="btnMinimizeCard"
+                    class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-semibold transition flex items-center gap-1"
+                    title="Kecilkan menjadi bubble mengambang"
+                  >
+                    <span>Kecilkan</span>
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                    </svg>
+                  </button>
+                </div>
+
+                <!-- Isi Detail Kata -->
+                <div class="p-4 flex-1 overflow-y-auto custom-scroll space-y-4">
+                  <div class="text-center pt-1 pb-2 border-b border-slate-100">
+                    <div id="cardHangul" class="font-hangul text-3xl font-extrabold text-slate-900">
+                      감사합니다
+                    </div>
+                    <div id="cardRomanization" class="text-sm font-semibold text-indigo-600 mt-1">
+                      gamsahamnida
+                    </div>
+                    <div id="cardMeaning" class="text-base font-bold text-slate-800 mt-1.5">
+                      Terima kasih (formal)
+                    </div>
+
+                    <button
+                      type="button"
+                      id="btnCardSpeak"
+                      class="mt-3 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-indigo-50 hover:bg-indigo-100 active:scale-[0.98] text-indigo-700 text-xs font-bold transition"
+                    >
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                      </svg>
+                      <span>Dengarkan Pelafalan (ko-KR)</span>
+                    </button>
+                  </div>
+
+                  <!-- Contoh Kalimat -->
+                  <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/70">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+                      Contoh Kalimat
+                    </div>
+                    <p id="cardExampleKr" class="font-hangul text-sm font-bold text-slate-800">
+                      도와주셔서 감사합니다.
+                    </p>
+                    <p id="cardExampleId" class="text-xs text-slate-600 mt-1">
+                      Terima kasih sudah membantu.
+                    </p>
+                  </div>
+                </div>
+
+                <!-- Footer Aksi Cepat di Dalam Kartu Overlay -->
+                <div class="p-3.5 bg-slate-50 border-t border-slate-200/80 flex items-center justify-between gap-2 shrink-0">
+                  <button
+                    type="button"
+                    id="btnCardToggleMastered"
+                    class="flex-1 py-2.5 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5"
+                  >
+                    <span id="btnCardMasteredText">Tandai Hafal</span>
+                  </button>
+                  <button
+                    type="button"
+                    id="btnCardNextDay"
+                    class="py-2.5 px-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition"
+                    title="Uji kata hari berikutnya"
+                  >
+                    Hari Depan →
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    /**
+     * ============================================================================
+     * TABUNGAN KATA KOREA — APLIKASI UTAMA
+     * Arsitektur:
+     * 1. State & Persistence (localStorage): menyimpan daftar kata, offset hari
+     *    simulasi, preferensi filter kata harian, posisi bubble, dan visibilitas.
+     * 2. Pemilihan Kata Harian: deterministik per tanggal simulasi agar konsisten
+     *    dalam satu hari, namun bisa diputar maju/mundur untuk simulasi harian.
+     * 3. Drag & Drop Floating Bubble: mendukung mouse & touch events di dalam
+     *    batas layar ponsel simulasi, membedakan klik vs geser.
+     * 4. Pelafalan Audio: menggunakan Web Speech API (ko-KR) dengan fallback
+     *    notifikasi ramah jika suara ko-KR belum tersedia di perangkat.
+     * ============================================================================
+     */
+
+    const STORAGE_KEYS = {
+      WORDS: 'tabungan_kata_korea_words_v1',
+      DAY_OFFSET: 'tabungan_kata_korea_day_offset_v1',
+      EXCLUDE_MASTERED: 'tabungan_kata_korea_exclude_mastered_v1',
+      BUBBLE_POS: 'tabungan_kata_korea_bubble_pos_v1',
+      BUBBLE_VISIBLE: 'tabungan_kata_korea_bubble_visible_v1',
+    };
+
+    // Contoh kata Korea awal agar aplikasi langsung siap digunakan & diuji
+    const INITIAL_WORDS = [
+      {
+        id: 'word-1',
+        hangul: '감사합니다',
+        romanization: 'gamsahamnida',
+        meaning: 'Terima kasih (formal)',
+        exampleKr: '도와주셔서 감사합니다.',
+        exampleId: 'Terima kasih sudah membantu.',
+        mastered: false,
+        createdAt: 1732500001000,
+      },
+      {
+        id: 'word-2',
+        hangul: '괜찮아요',
+        romanization: 'gwaenchanayo',
+        meaning: 'Tidak apa-apa / Saya baik-baik saja',
+        exampleKr: '걱정하지 마세요, 괜찮아요.',
+        exampleId: 'Jangan khawatir, tidak apa-apa.',
+        mastered: true,
+        createdAt: 1732500002000,
+      },
+      {
+        id: 'word-3',
+        hangul: '배고파요',
+        romanization: 'baegopayo',
+        meaning: 'Saya lapar',
+        exampleKr: '지금 너무 배고파요!',
+        exampleId: 'Sekarang saya lapar sekali!',
+        mastered: false,
+        createdAt: 1732500003000,
+      },
+      {
+        id: 'word-4',
+        hangul: '화이팅',
+        romanization: 'hwaiting',
+        meaning: 'Semangat! / Ayo kita bisa!',
+        exampleKr: '오늘 시험도 화이팅!',
+        exampleId: 'Semangat juga untuk ujian hari ini!',
+        mastered: false,
+        createdAt: 1732500004000,
+      },
+      {
+        id: 'word-5',
+        hangul: '어디예요?',
+        romanization: 'eodiyeyo?',
+        meaning: 'Di mana?',
+        exampleKr: '지하철역이 어디예요?',
+        exampleId: 'Stasiun kereta bawah tanah ada di mana?',
+        mastered: false,
+        createdAt: 1732500005000,
+      },
+    ];
+
+    // State aplikasi terpusat
+    const state = {
+      words: [],
+      dayOffset: 0,
+      excludeMasteredDaily: false,
+      bubblePos: { left: 20, top: 340 },
+      bubbleVisible: true,
+      isCardExpanded: false,
+      searchQuery: '',
+      filterStatus: 'all',
+    };
+
+    // Referensi elemen DOM yang sering diakses
+    const dom = {};
+
+    function cacheDomElements() {
+      const ids = [
+        'toastContainer',
+        'statTotalWords',
+        'statMasteredWords',
+        'simDateLabel',
+        'simDayOffsetBadge',
+        'dailyHangulPreview',
+        'dailyRomanizationPreview',
+        'dailyMeaningPreview',
+        'btnSpeakDaily',
+        'excludeMasteredDaily',
+        'btnPrevDay',
+        'btnNextDay',
+        'btnResetDay',
+        'btnFillSample',
+        'wordForm',
+        'inputHangul',
+        'inputRomanization',
+        'inputMeaning',
+        'inputExampleKr',
+        'inputExampleId',
+        'inputMastered',
+        'filterStatus',
+        'btnRestoreDefaults',
+        'searchInput',
+        'wordListContainer',
+        'btnToggleOverlayVisibility',
+        'phoneScreen',
+        'phoneClock',
+        'wallpaperBigClock',
+        'wallpaperDateText',
+        'overlayHiddenNotice',
+        'btnShowOverlayAgain',
+        'floatingBubble',
+        'bubbleHangul',
+        'bubbleMeaning',
+        'floatingCardModal',
+        'cardMasteredBadge',
+        'btnMinimizeCard',
+        'cardHangul',
+        'cardRomanization',
+        'cardMeaning',
+        'btnCardSpeak',
+        'cardExampleKr',
+        'cardExampleId',
+        'btnCardToggleMastered',
+        'btnCardMasteredText',
+        'btnCardNextDay',
+      ];
+      ids.forEach((id) => {
+        dom[id] = document.getElementById(id);
+      });
+    }
+
+    /**
+     * Menampilkan pesan toast non-blocking (aman di iFrame, tanpa alert()).
+     */
+    function showToast(message, type = 'info') {
+      try {
+        if (!dom.toastContainer) return;
+        const toast = document.createElement('div');
+        const styles = {
+          success: 'bg-emerald-900 text-emerald-50 border-emerald-700',
+          error: 'bg-rose-900 text-rose-50 border-rose-700',
+          info: 'bg-slate-900 text-slate-50 border-slate-700',
+        };
+        toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border text-xs sm:text-sm font-medium shadow-xl transition-all duration-300 opacity-0 translate-y-2 ${
+          styles[type] || styles.info
+        }`;
+        toast.textContent = message;
+        dom.toastContainer.appendChild(toast);
+
+        requestAnimationFrame(() => {
+          toast.classList.remove('opacity-0', 'translate-y-2');
+        });
+
+        setTimeout(() => {
+          toast.classList.add('opacity-0', 'translate-y-2');
+          setTimeout(() => toast.remove(), 300);
+        }, 2800);
+      } catch (err) {
+        console.error('Gagal menampilkan toast:', err);
+      }
+    }
+
+    /**
+     * Memuat state tersimpan dari localStorage dengan penanganan error yang aman.
+     */
+    function loadStateFromStorage() {
+      try {
+        const rawWords = localStorage.getItem(STORAGE_KEYS.WORDS);
+        if (rawWords) {
+          const parsedWords = JSON.parse(rawWords);
+          if (Array.isArray(parsedWords) && parsedWords.length > 0) {
+            state.words = parsedWords;
+          } else {
+            state.words = [...INITIAL_WORDS];
+          }
+        } else {
+          state.words = [...INITIAL_WORDS];
+          localStorage.setItem(STORAGE_KEYS.WORDS, JSON.stringify(state.words));
+        }
+
+        const rawOffset = localStorage.getItem(STORAGE_KEYS.DAY_OFFSET);
+        if (rawOffset !== null && !Number.isNaN(Number(rawOffset))) {
+          state.dayOffset = parseInt(rawOffset, 10);
+        }
+
+        const rawExclude = localStorage.getItem(STORAGE_KEYS.EXCLUDE_MASTERED);
+        if (rawExclude !== null) {
+          state.excludeMasteredDaily = rawExclude === 'true';
+        }
+
+        const rawPos = localStorage.getItem(STORAGE_KEYS.BUBBLE_POS);
+        if (rawPos) {
+          const parsedPos = JSON.parse(rawPos);
+          if (typeof parsedPos.left === 'number' && typeof parsedPos.top === 'number') {
+            state.bubblePos = parsedPos;
+          }
+        }
+
+        const rawVisible = localStorage.getItem(STORAGE_KEYS.BUBBLE_VISIBLE);
+        if (rawVisible !== null) {
+          state.bubbleVisible = rawVisible === 'true';
+        }
+      } catch (err) {
+        console.error('Error memuat localStorage:', err);
+        state.words = [...INITIAL_WORDS];
+      }
+    }
+
+    function saveWordsToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.WORDS, JSON.stringify(state.words));
+      } catch (err) {
+        console.error('Error menyimpan kata ke localStorage:', err);
+        showToast('Gagal menyimpan ke penyimpanan lokal browser.', 'error');
+      }
+    }
+
+    function saveDayConfigToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.DAY_OFFSET, String(state.dayOffset));
+        localStorage.setItem(STORAGE_KEYS.EXCLUDE_MASTERED, String(state.excludeMasteredDaily));
+      } catch (err) {
+        console.error('Error menyimpan pengaturan hari:', err);
+      }
+    }
+
+    function saveBubbleStateToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.BUBBLE_POS, JSON.stringify(state.bubblePos));
+        localStorage.setItem(STORAGE_KEYS.BUBBLE_VISIBLE, String(state.bubbleVisible));
+      } catch (err) {
+        console.error('Error menyimpan posisi bubble:', err);
+      }
+    }
+
+    /**
+     * Menghitung objek Date berdasarkan dayOffset simulasi.
+     */
+    function getSimulatedDate() {
+      const now = new Date();
+      const simDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + state.dayOffset);
+      return simDate;
+    }
+
+    /**
+     * Menghasilkan seed angka unik berdasarkan tanggal (YYYY-MM-DD) agar satu tanggal
+     * memilih satu kata secara konsisten.
+     */
+    function getDateSeed(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      const key = `${y}-${m}-${d}`;
+      let hash = 0;
+      for (let i = 0; i < key.length; i++) {
+        hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
+      }
+      return hash;
+    }
+
+    /**
+     * Memilih kata harian berdasarkan tanggal simulasi & preferensi hafalan.
+     */
+    function getDailyWord() {
+      if (!state.words.length) return null;
+
+      let pool = state.words;
+      if (state.excludeMasteredDaily) {
+        const unmastered = state.words.filter((w) => !w.mastered);
+        if (unmastered.length > 0) {
+          pool = unmastered;
+        }
+      }
+
+      const simDate = getSimulatedDate();
+      const seed = getDateSeed(simDate);
+      const index = seed % pool.length;
+      return pool[index];
+    }
+
+    /**
+     * Memperbarui tampilan jam & tanggal di frame ponsel dan banner tanggal simulasi.
+     */
+    function updateClocksAndDates() {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      const timeStr = `${hh}:${mm}`;
+
+      if (dom.phoneClock) dom.phoneClock.textContent = timeStr;
+      if (dom.wallpaperBigClock) dom.wallpaperBigClock.textContent = timeStr;
+
+      const optionsShort = { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' };
+      const optionsWallpaper = { weekday: 'long', day: 'numeric', month: 'long' };
+
+      if (dom.wallpaperDateText) {
+        dom.wallpaperDateText.textContent = now.toLocaleDateString('id-ID', optionsWallpaper);
+      }
+
+      const simDate = getSimulatedDate();
+      if (dom.simDateLabel) {
+        dom.simDateLabel.textContent = simDate.toLocaleDateString('id-ID', optionsShort);
+      }
+      if (dom.simDayOffsetBadge) {
+        if (state.dayOffset === 0) {
+          dom.simDayOffsetBadge.textContent = 'Hari ini (0)';
+          dom.simDayOffsetBadge.className = 'text-[11px] font-medium text-indigo-600';
+        } else if (state.dayOffset > 0) {
+          dom.simDayOffsetBadge.textContent = `+${state.dayOffset} hari ke depan`;
+          dom.simDayOffsetBadge.className = 'text-[11px] font-semibold text-emerald-600';
+        } else {
+          dom.simDayOffsetBadge.textContent = `${state.dayOffset} hari lalu`;
+          dom.simDayOffsetBadge.className = 'text-[11px] font-semibold text-amber-600';
+        }
+      }
+    }
+
+    /**
+     * Mengucapkan teks bahasa Korea menggunakan Web Speech API (ko-KR).
+     */
+    function speakKorean(text) {
+      try {
+        if (!text || !text.trim()) {
+          showToast('Tidak ada teks Korea untuk dilafalkan.', 'info');
+          return;
+        }
+
+        if (!('speechSynthesis' in window)) {
+          showToast('Browser tidak mendukung fitur pelafalan suara (Web Speech API).', 'info');
+          return;
+        }
+
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text.trim());
+        utterance.lang = 'ko-KR';
+        utterance.rate = 0.92;
+
+        const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+        const koVoice = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('ko'));
+        if (koVoice) {
+          utterance.voice = koVoice;
+        }
+
+        utterance.onerror = () => {
+          showToast('Suara bahasa Korea (ko-KR) belum tersedia di sistem ini.', 'info');
+        };
+
+        window.speechSynthesis.speak(utterance);
+      } catch (err) {
+        console.error('Error Web Speech API:', err);
+        showToast('Tidak dapat memutar pelafalan saat ini.', 'error');
+      }
+    }
+
+    /**
+     * Merender statistik header, kata harian, bubble mengambang, kartu detail, dan daftar kata.
+     */
+    function renderAll() {
+      updateClocksAndDates();
+      renderStats();
+      renderDailyWordAndOverlay();
+      renderWordList();
+      clampBubbleToPhoneBounds();
+    }
+
+    function renderStats() {
+      const total = state.words.length;
+      const mastered = state.words.filter((w) => w.mastered).length;
+      if (dom.statTotalWords) dom.statTotalWords.textContent = String(total);
+      if (dom.statMasteredWords) dom.statMasteredWords.textContent = String(mastered);
+      if (dom.excludeMasteredDaily) dom.excludeMasteredDaily.checked = state.excludeMasteredDaily;
+    }
+
+    function renderDailyWordAndOverlay() {
+      const daily = getDailyWord();
+
+      // Visibilitas bubble / overlay di dalam layar ponsel
+      if (!state.bubbleVisible) {
+        dom.floatingBubble?.classList.add('hidden');
+        dom.floatingCardModal?.classList.add('hidden');
+        dom.overlayHiddenNotice?.classList.remove('hidden');
+        if (dom.btnToggleOverlayVisibility) {
+          dom.btnToggleOverlayVisibility.textContent = 'Tampilkan Bubble';
+        }
+      } else {
+        dom.overlayHiddenNotice?.classList.add('hidden');
+        if (dom.btnToggleOverlayVisibility) {
+          dom.btnToggleOverlayVisibility.textContent = 'Sembunyikan Bubble';
+        }
+
+        if (state.isCardExpanded) {
+          dom.floatingBubble?.classList.add('hidden');
+          dom.floatingCardModal?.classList.remove('hidden');
+        } else {
+          dom.floatingCardModal?.classList.add('hidden');
+          dom.floatingBubble?.classList.remove('hidden');
+        }
+      }
+
+      if (!daily) {
+        if (dom.dailyHangulPreview) dom.dailyHangulPreview.textContent = 'Belum ada kata';
+        if (dom.dailyRomanizationPreview) dom.dailyRomanizationPreview.textContent = '-';
+        if (dom.dailyMeaningPreview) dom.dailyMeaningPreview.textContent = 'Tambahkan kata terlebih dahulu';
+        if (dom.bubbleHangul) dom.bubbleHangul.textContent = '한글';
+        if (dom.bubbleMeaning) dom.bubbleMeaning.textContent = 'Kosong';
+        return;
+      }
+
+      // Update banner pengaturan kata harian
+      if (dom.dailyHangulPreview) dom.dailyHangulPreview.textContent = daily.hangul;
+      if (dom.dailyRomanizationPreview) dom.dailyRomanizationPreview.textContent = `[${daily.romanization}]`;
+      if (dom.dailyMeaningPreview) dom.dailyMeaningPreview.textContent = `• ${daily.meaning}`;
+
+      // Update bubble kecil mengambang
+      if (dom.bubbleHangul) dom.bubbleHangul.textContent = daily.hangul;
+      if (dom.bubbleMeaning) dom.bubbleMeaning.textContent = daily.meaning;
+
+      // Update kartu detail mengambang saat diperluas
+      if (dom.cardHangul) dom.cardHangul.textContent = daily.hangul;
+      if (dom.cardRomanization) dom.cardRomanization.textContent = daily.romanization;
+      if (dom.cardMeaning) dom.cardMeaning.textContent = daily.meaning;
+      if (dom.cardExampleKr) {
+        dom.cardExampleKr.textContent = daily.exampleKr || 'Belum ada contoh kalimat Hangul.';
+      }
+      if (dom.cardExampleId) {
+        dom.cardExampleId.textContent = daily.exampleId || 'Tambahkan contoh kalimat di form tabungan kata.';
+      }
+
+      if (dom.cardMasteredBadge) {
+        dom.cardMasteredBadge.textContent = daily.mastered ? '• Sudah Hafal' : '• Sedang Dipelajari';
+      }
+
+      if (dom.btnCardToggleMastered && dom.btnCardMasteredText) {
+        if (daily.mastered) {
+          dom.btnCardToggleMastered.className =
+            'flex-1 py-2.5 px-3 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-xs font-bold transition flex items-center justify-center gap-1.5';
+          dom.btnCardMasteredText.textContent = '✓ Sudah Hafal';
+        } else {
+          dom.btnCardToggleMastered.className =
+            'flex-1 py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition flex items-center justify-center gap-1.5';
+          dom.btnCardMasteredText.textContent = 'Tandai Hafal';
+        }
+      }
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function renderWordList() {
+      if (!dom.wordListContainer) return;
+
+      const daily = getDailyWord();
+      const q = state.searchQuery.trim().toLowerCase();
+
+      const filtered = state.words.filter((item) => {
+        if (state.filterStatus === 'mastered' && !item.mastered) return false;
+        if (state.filterStatus === 'unmastered' && item.mastered) return false;
+
+        if (!q) return true;
+        const hay = `${item.hangul} ${item.romanization} ${item.meaning} ${item.exampleKr || ''} ${item.exampleId || ''}`.toLowerCase();
+        return hay.includes(q);
+      });
+
+      if (filtered.length === 0) {
+        dom.wordListContainer.innerHTML = `
+          <div class="text-center py-10 px-4 rounded-2xl border border-dashed border-slate-200 bg-slate-50/60">
+            <p class="text-sm font-semibold text-slate-700">Tidak ada kata yang cocok</p>
+            <p class="text-xs text-slate-500 mt-1">Coba ubah kata kunci pencarian, filter status, atau tambah kata baru.</p>
+          </div>
+        `;
+        return;
+      }
+
+      dom.wordListContainer.innerHTML = filtered
+        .map((word) => {
+          const isTodayWord = daily && daily.id === word.id;
+          return `
+            <article class="p-4 rounded-2xl border ${
+              isTodayWord ? 'border-indigo-300 bg-indigo-50/35' : 'border-slate-200/80 bg-slate-50/40 hover:bg-white'
+            } transition">
+              <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="font-hangul text-xl font-extrabold text-slate-900">${escapeHtml(word.hangul)}</span>
+                    <span class="text-xs font-semibold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-lg">
+                      ${escapeHtml(word.romanization)}
+                    </span>
+                    ${
+                      isTodayWord
+                        ? '<span class="text-[11px] font-bold text-indigo-700 bg-indigo-100 px-2 py-0.5 rounded-full">Kata Hari Ini</span>'
+                        : ''
+                    }
+                    ${
+                      word.mastered
+                        ? '<span class="text-[11px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">✓ Hafal</span>'
+                        : '<span class="text-[11px] font-medium text-amber-700 bg-amber-100/80 px-2 py-0.5 rounded-full">Belum Hafal</span>'
+                    }
+                  </div>
+
+                  <p class="text-sm font-semibold text-slate-800 mt-1.5">${escapeHtml(word.meaning)}</p>
+
+                  ${
+                    word.exampleKr || word.exampleId
+                      ? `
+                    <div class="mt-2.5 pl-3 border-l-2 border-slate-200 text-xs space-y-0.5">
+                      ${
+                        word.exampleKr
+                          ? `<p class="font-hangul font-medium text-slate-700">${escapeHtml(word.exampleKr)}</p>`
+                          : ''
+                      }
+                      ${
+                        word.exampleId
+                          ? `<p class="text-slate-500">${escapeHtml(word.exampleId)}</p>`
+                          : ''
+                      }
+                    </div>
+                  `
+                      : ''
+                  }
+                </div>
+
+                <!-- Tombol Aksi Item Kata -->
+                <div class="flex items-center gap-1.5 sm:flex-col sm:items-end shrink-0">
+                  <button
+                    type="button"
+                    data-action="speak"
+                    data-id="${escapeHtml(word.id)}"
+                    class="px-3 py-1.5 rounded-xl bg-white hover:bg-indigo-50 text-indigo-700 border border-slate-200 text-xs font-semibold transition flex items-center gap-1"
+                    title="Lafalkan kata Korea"
+                  >
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                    </svg>
+                    <span>Dengar</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    data-action="toggle-mastered"
+                    data-id="${escapeHtml(word.id)}"
+                    class="px-3 py-1.5 rounded-xl ${
+                      word.mastered
+                        ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200'
+                        : 'bg-white hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 border border-slate-200'
+                    } text-xs font-semibold transition"
+                  >
+                    ${word.mastered ? 'Batal Hafal' : 'Tandai Hafal'}
+                  </button>
+
+                  <button
+                    type="button"
+                    data-action="delete"
+                    data-id="${escapeHtml(word.id)}"
+                    class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-rose-50 text-slate-400 hover:text-rose-600 border border-slate-200 text-xs font-semibold transition"
+                    title="Hapus kata"
+                  >
+                    Hapus
+                  </button>
+                </div>
+              </div>
+            </article>
+          `;
+        })
+        .join('');
+    }
+
+    /**
+     * Menjaga posisi bubble mengambang tetap berada di dalam area layar ponsel.
+     */
+    function clampBubbleToPhoneBounds() {
+      if (!dom.phoneScreen || !dom.floatingBubble) return;
+
+      const screenRect = dom.phoneScreen.getBoundingClientRect();
+      const bubbleWidth = dom.floatingBubble.offsetWidth || 165;
+      const bubbleHeight = dom.floatingBubble.offsetHeight || 52;
+
+      const pad = 10;
+      const maxLeft = Math.max(pad, screenRect.width - bubbleWidth - pad);
+      const maxTop = Math.max(44, screenRect.height - bubbleHeight - 54);
+
+      state.bubblePos.left = Math.min(Math.max(pad, state.bubblePos.left), maxLeft);
+      state.bubblePos.top = Math.min(Math.max(44, state.bubblePos.top), maxTop);
+
+      dom.floatingBubble.style.left = `${state.bubblePos.left}px`;
+      dom.floatingBubble.style.top = `${state.bubblePos.top}px`;
+    }
+
+    /**
+     * Mengatur interaksi drag & drop (mouse & touch) pada bubble mengambang.
+     * Membedakan gerakan geser (> 6px) dari klik/tap biasa.
+     */
+    function setupFloatingBubbleDragAndClick() {
+      const bubble = dom.floatingBubble;
+      const screen = dom.phoneScreen;
+      if (!bubble || !screen) return;
+
+      let isDragging = false;
+      let hasMovedSignificantly = false;
+      let startClientX = 0;
+      let startClientY = 0;
+      let initialLeft = 0;
+      let initialTop = 0;
+
+      function onPointerDown(e) {
+        if (e.button !== undefined && e.button !== 0) return;
+
+        const point = e.touches && e.touches.length ? e.touches[0] : e;
+        isDragging = true;
+        hasMovedSignificantly = false;
+        startClientX = point.clientX;
+        startClientY = point.clientY;
+        initialLeft = state.bubblePos.left;
+        initialTop = state.bubblePos.top;
+
+        bubble.classList.remove('floating-idle');
+      }
+
+      function onPointerMove(e) {
+        if (!isDragging) return;
+
+        const point = e.touches && e.touches.length ? e.touches[0] : e;
+        const dx = point.clientX - startClientX;
+        const dy = point.clientY - startClientY;
+
+        if (Math.abs(dx) > 6 || Math.abs(dy) > 6) {
+          hasMovedSignificantly = true;
+        }
+
+        if (!hasMovedSignificantly) return;
+
+        if (e.cancelable) {
+          e.preventDefault();
+        }
+
+        const screenRect = screen.getBoundingClientRect();
+        const bubbleWidth = bubble.offsetWidth || 165;
+        const bubbleHeight = bubble.offsetHeight || 52;
+        const pad = 10;
+
+        const nextLeft = Math.min(
+          Math.max(pad, initialLeft + dx),
+          Math.max(pad, screenRect.width - bubbleWidth - pad)
+        );
+        const nextTop = Math.min(
+          Math.max(44, initialTop + dy),
+          Math.max(44, screenRect.height - bubbleHeight - 54)
+        );
+
+        state.bubblePos.left = nextLeft;
+        state.bubblePos.top = nextTop;
+        bubble.style.left = `${nextLeft}px`;
+        bubble.style.top = `${nextTop}px`;
+      }
+
+      function onPointerUp() {
+        if (!isDragging) return;
+        isDragging = false;
+        bubble.classList.add('floating-idle');
+
+        if (hasMovedSignificantly) {
+          saveBubbleStateToStorage();
+        } else {
+          // Klik/tap tanpa geser membuka kartu detail kata
+          state.isCardExpanded = true;
+          renderDailyWordAndOverlay();
+        }
+      }
+
+      // Event mouse
+      bubble.addEventListener('mousedown', onPointerDown);
+      window.addEventListener('mousemove', onPointerMove);
+      window.addEventListener('mouseup', onPointerUp);
+
+      // Event touch untuk layar sentuh / mobile
+      bubble.addEventListener('touchstart', onPointerDown, { passive: true });
+      window.addEventListener('touchmove', onPointerMove, { passive: false });
+      window.addEventListener('touchend', onPointerUp);
+
+      // Dukungan keyboard (Enter / Space) untuk aksesibilitas
+      bubble.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          state.isCardExpanded = true;
+          renderDailyWordAndOverlay();
+        }
+      });
+    }
+
+    /**
+     * Menghubungkan seluruh event listener form, tombol kontrol, dan daftar kata.
+     */
+    function bindEventListeners() {
+      // Tombol isi contoh cepat pada form
+      dom.btnFillSample?.addEventListener('click', () => {
+        const samples = [
+          {
+            hangul: '안녕하세요',
+            romanization: 'annyeonghaseyo',
+            meaning: 'Halo / Apa kabar (sopan)',
+            exampleKr: '오늘 날씨가 좋네요, 안녕하세요!',
+            exampleId: 'Cuacanya bagus hari ini, halo!',
+          },
+          {
+            hangul: '물 주세요',
+            romanization: 'mul juseyo',
+            meaning: 'Minta air putih (tolong)',
+            exampleKr: '죄송하지만 물 주세요.',
+            exampleId: 'Maaf, tolong beri saya air putih.',
+          },
+          {
+            hangul: '진짜예요?',
+            romanization: 'jinjja-yeyo?',
+            meaning: 'Benarkah / Serius?',
+            exampleKr: '그 소식 진짜예요?',
+            exampleId: 'Berita itu benarkah?',
+          },
+        ];
+        const pick = samples[Math.floor(Math.random() * samples.length)];
+        if (dom.inputHangul) dom.inputHangul.value = pick.hangul;
+        if (dom.inputRomanization) dom.inputRomanization.value = pick.romanization;
+        if (dom.inputMeaning) dom.inputMeaning.value = pick.meaning;
+        if (dom.inputExampleKr) dom.inputExampleKr.value = pick.exampleKr;
+        if (dom.inputExampleId) dom.inputExampleId.value = pick.exampleId;
+        showToast('Contoh kata Korea diisikan ke form.', 'info');
+      });
+
+      // Submit form tambah kata baru
+      dom.wordForm?.addEventListener('submit', (e) => {
+        e.preventDefault();
+
+        const hangul = dom.inputHangul?.value.trim() || '';
+        const romanization = dom.inputRomanization?.value.trim() || '';
+        const meaning = dom.inputMeaning?.value.trim() || '';
+        const exampleKr = dom.inputExampleKr?.value.trim() || '';
+        const exampleId = dom.inputExampleId?.value.trim() || '';
+        const mastered = Boolean(dom.inputMastered?.checked);
+
+        if (!hangul || !romanization || !meaning) {
+          showToast('Harap isi Hangul, Romanisasi, dan Arti Bahasa Indonesia.', 'error');
+          return;
+        }
+
+        const newWord = {
+          id: `word-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          hangul,
+          romanization,
+          meaning,
+          exampleKr,
+          exampleId,
+          mastered,
+          createdAt: Date.now(),
+        };
+
+        state.words.unshift(newWord);
+        saveWordsToStorage();
+        dom.wordForm.reset();
+        renderAll();
+        showToast(`Kata "${hangul}" berhasil ditambahkan ke tabungan.`, 'success');
+      });
+
+      // Filter & pencarian daftar kata
+      dom.filterStatus?.addEventListener('change', (e) => {
+        state.filterStatus = e.target.value;
+        renderWordList();
+      });
+
+      dom.searchInput?.addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        renderWordList();
+      });
+
+      // Reset contoh bawaan
+      dom.btnRestoreDefaults?.addEventListener('click', () => {
+        state.words = [...INITIAL_WORDS];
+        state.dayOffset = 0;
+        saveWordsToStorage();
+        saveDayConfigToStorage();
+        renderAll();
+        showToast('Daftar kata dikembalikan ke contoh awal.', 'info');
+      });
+
+      // Delegasi aksi pada daftar kata (Dengar, Tandai Hafal, Hapus)
+      dom.wordListContainer?.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+
+        const action = btn.getAttribute('data-action');
+        const id = btn.getAttribute('data-id');
+        const targetIndex = state.words.findIndex((w) => w.id === id);
+        if (targetIndex === -1) return;
+
+        const word = state.words[targetIndex];
+
+        if (action === 'speak') {
+          speakKorean(word.hangul);
+        } else if (action === 'toggle-mastered') {
+          word.mastered = !word.mastered;
+          saveWordsToStorage();
+          renderAll();
+          showToast(
+            word.mastered ? `"${word.hangul}" ditandai sudah hafal.` : `"${word.hangul}" ditandai belum hafal.`,
+            'success'
+          );
+        } else if (action === 'delete') {
+          const removedHangul = word.hangul;
+          state.words.splice(targetIndex, 1);
+          saveWordsToStorage();
+          renderAll();
+          showToast(`"${removedHangul}" dihapus dari tabungan.`, 'info');
+        }
+      });
+
+      // Kontrol Hari Simulasi
+      dom.btnPrevDay?.addEventListener('click', () => {
+        state.dayOffset -= 1;
+        saveDayConfigToStorage();
+        renderAll();
+        showToast('Simulasi digeser ke 1 hari sebelumnya.', 'info');
+      });
+
+      dom.btnNextDay?.addEventListener('click', () => {
+        state.dayOffset += 1;
+        saveDayConfigToStorage();
+        renderAll();
+        showToast('Kata harian diperbarui untuk hari berikutnya!', 'success');
+      });
+
+      dom.btnResetDay?.addEventListener('click', () => {
+        state.dayOffset = 0;
+        saveDayConfigToStorage();
+        renderAll();
+        showToast('Kembali ke tanggal hari ini.', 'info');
+      });
+
+      dom.excludeMasteredDaily?.addEventListener('change', (e) => {
+        state.excludeMasteredDaily = Boolean(e.target.checked);
+        saveDayConfigToStorage();
+        renderAll();
+      });
+
+      // Tombol pelafalan pada banner kata harian & kartu detail overlay
+      dom.btnSpeakDaily?.addEventListener('click', () => {
+        const daily = getDailyWord();
+        if (daily) speakKorean(daily.hangul);
+      });
+
+      dom.btnCardSpeak?.addEventListener('click', () => {
+        const daily = getDailyWord();
+        if (daily) speakKorean(daily.hangul);
+      });
+
+      // Kecilkan kartu detail kembali menjadi bubble mengambang
+      dom.btnMinimizeCard?.addEventListener('click', () => {
+        state.isCardExpanded = false;
+        renderDailyWordAndOverlay();
+        clampBubbleToPhoneBounds();
+      });
+
+      // Toggle hafal dari dalam kartu overlay
+      dom.btnCardToggleMastered?.addEventListener('click', () => {
+        const daily = getDailyWord();
+        if (!daily) return;
+        const found = state.words.find((w) => w.id === daily.id);
+        if (!found) return;
+        found.mastered = !found.mastered;
+        saveWordsToStorage();
+        renderAll();
+        showToast(
+          found.mastered ? `"${found.hangul}" ditandai sudah hafal!` : `"${found.hangul}" ditandai belum hafal.`,
+          'success'
+        );
+      });
+
+      // Putar hari berikutnya langsung dari dalam kartu overlay
+      dom.btnCardNextDay?.addEventListener('click', () => {
+        state.dayOffset += 1;
+        saveDayConfigToStorage();
+        renderAll();
+        showToast('Menampilkan kata untuk hari berikutnya.', 'info');
+      });
+
+      // Sembunyikan / tampilkan kembali bubble mengambang
+      dom.btnToggleOverlayVisibility?.addEventListener('click', () => {
+        state.bubbleVisible = !state.bubbleVisible;
+        if (!state.bubbleVisible) {
+          state.isCardExpanded = false;
+        }
+        saveBubbleStateToStorage();
+        renderDailyWordAndOverlay();
+      });
+
+      dom.btnShowOverlayAgain?.addEventListener('click', () => {
+        state.bubbleVisible = true;
+        saveBubbleStateToStorage();
+        renderDailyWordAndOverlay();
+        clampBubbleToPhoneBounds();
+      });
+
+      // Menyesuaikan batas posisi bubble saat ukuran layar berubah
+      window.addEventListener('resize', () => {
+        clampBubbleToPhoneBounds();
+      });
+    }
+
+    /**
+     * Inisialisasi aplikasi saat halaman siap.
+     */
+    function initApp() {
+      cacheDomElements();
+      loadStateFromStorage();
+      bindEventListeners();
+      setupFloatingBubbleDragAndClick();
+      renderAll();
+
+      // Memuat daftar voice Web Speech API bila tersedia secara asinkron
+      if ('speechSynthesis' in window && typeof window.speechSynthesis.onvoiceschanged !== 'undefined') {
+        window.speechSynthesis.onvoiceschanged = () => {
+          window.speechSynthesis.getVoices();
+        };
+      }
+
+      // Perbarui jam ponsel setiap 30 detik
+      setInterval(updateClocksAndDates, 30000);
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
